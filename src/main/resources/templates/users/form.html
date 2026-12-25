@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: shell(${userId == null ? 'New User' : 'Edit User'}, 'users', ~{::main})}">
+<body>
+<main class="content-body">
+    <style>
+        .subnav{display:flex;gap:8px;margin-bottom:16px}
+        .btn-soft{background:#e2e8f0;color:#0f172a;text-decoration:none}
+        .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+        .flbl{display:block;font-size:.84rem;font-weight:600;margin-bottom:5px}
+        .finp{width:100%;padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box}
+        .finp:disabled{background:#f1f5f9;color:#475569;cursor:not-allowed}
+        .ferr{color:#b91c1c;font-size:.78rem;margin-top:4px}
+        .chk{display:flex;align-items:center;gap:8px;cursor:pointer}
+    </style>
+
+    <div class="subnav">
+        <a th:href="@{/users}" class="btn btn-soft">&larr; Back to Users</a>
+        <a th:href="@{/roles}" class="btn btn-soft">Roles &amp; Permissions</a>
+    </div>
+
+    <div th:if="${successMsg}" class="alert alert-info" th:text="${successMsg}"></div>
+    <div th:if="${errorMsg}" class="alert alert-danger" th:text="${errorMsg}"></div>
+
+    <!-- CREATE MODE -->
+    <section th:if="${userId == null}" class="panel" style="max-width:760px;">
+        <div class="panel-header"><h3>Create User Account</h3></div>
+        <div style="padding:20px;">
+            <form th:action="@{/users}" th:object="${createForm}" method="post">
+                <div class="fgrid">
+                    <div>
+                        <label class="flbl">Username *</label>
+                        <input th:field="*{username}" required placeholder="e.g. sok.dara" class="finp">
+                        <div th:if="${#fields.hasErrors('username')}" th:errors="*{username}" class="ferr"></div>
+                    </div>
+                    <div>
+                        <label class="flbl">Full Name *</label>
+                        <input th:field="*{fullName}" required class="finp">
+                        <div th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}" class="ferr"></div>
+                    </div>
+                    <div>
+                        <label class="flbl">Email</label>
+                        <input th:field="*{email}" type="email" class="finp">
+                        <div th:if="${#fields.hasErrors('email')}" th:errors="*{email}" class="ferr"></div>
+                    </div>
+                    <div>
+                        <label class="flbl">Role *</label>
+                        <select th:field="*{roleId}" required class="finp">
+                            <option value="">-- Select Role --</option>
+                            <option th:each="r : ${roles}" th:value="${r.roleId()}"
+                                    th:text="${r.roleCode() + ' - ' + r.roleName()}"></option>
+                        </select>
+                        <div th:if="${#fields.hasErrors('roleId')}" th:errors="*{roleId}" class="ferr"></div>
+                    </div>
+                    <div>
+                        <label class="flbl">Password *</label>
+                        <input th:field="*{password}" type="password" required minlength="6" class="finp">
+                        <div th:if="${#fields.hasErrors('password')}" th:errors="*{password}" class="ferr"></div>
+                    </div>
+                    <div>
+                        <label class="flbl">Confirm Password *</label>
+                        <input th:field="*{confirmPassword}" type="password" required minlength="6" class="finp">
+                        <div th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}" class="ferr"></div>
+                    </div>
+                    <div style="grid-column:1 / -1;display:flex;gap:20px;flex-wrap:wrap;padding-top:4px;">
+                        <label class="chk"><input type="checkbox" th:field="*{active}"> Account Active</label>
+                        <label class="chk"><input type="checkbox" th:field="*{mustChangePassword}"> Require password change at next login</label>
+                    </div>
+                    <div style="grid-column:1 / -1;display:flex;gap:10px;padding-top:6px;">
+                        <button type="submit" class="btn btn-primary">Create User</button>
+                        <a th:href="@{/users}" class="btn btn-soft">Cancel</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <!-- EDIT MODE -->
+    <div th:if="${userId != null}" style="display:grid;gap:20px;max-width:760px;">
+        <section class="panel">
+            <div class="panel-header">
+                <h3 th:text="'Edit Account: ' + ${userMeta.username()}">Edit User</h3>
+                <span class="role-pill" th:text="${userMeta.roleCode()}">ROLE</span>
+            </div>
+            <div style="padding:20px;">
+                <form th:action="@{/users/{id}(id=${userId})}" th:object="${editForm}" method="post">
+                    <input type="hidden" th:field="*{username}">
+                    <div class="fgrid">
+                        <div>
+                            <label class="flbl">Username</label>
+                            <input type="text" th:value="*{username}" disabled class="finp">
+                        </div>
+                        <div>
+                            <label class="flbl">Full Name *</label>
+                            <input th:field="*{fullName}" required class="finp">
+                            <div th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}" class="ferr"></div>
+                        </div>
+                        <div>
+                            <label class="flbl">Email</label>
+                            <input th:field="*{email}" type="email" class="finp">
+                            <div th:if="${#fields.hasErrors('email')}" th:errors="*{email}" class="ferr"></div>
+                        </div>
+                        <div>
+                            <label class="flbl">Role *</label>
+                            <select th:field="*{roleId}" required class="finp">
+                                <option th:each="r : ${roles}" th:value="${r.roleId()}"
+                                        th:text="${r.roleCode() + ' - ' + r.roleName()}"></option>
+                            </select>
+                            <div th:if="${#fields.hasErrors('roleId')}" th:errors="*{roleId}" class="ferr"></div>
+                        </div>
+                        <div style="grid-column:1 / -1;">
+                            <label class="chk"><input type="checkbox" th:field="*{active}"> Account Active</label>
+                            <div th:if="${currentUserId != null and userId == currentUserId}" class="muted" style="font-size:.78rem;margin-top:4px;">
+                                You cannot deactivate or remove ADMIN from your own account.
+                            </div>
+                        </div>
+                        <div style="grid-column:1 / -1;display:flex;gap:10px;padding-top:6px;">
+                            <button type="submit" class="btn btn-primary">Save Changes</button>
+                            <a th:href="@{/users}" class="btn btn-soft">Cancel</a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header"><h3>Reset Password</h3></div>
+            <div style="padding:20px;">
+                <div th:if="${resetErrorMsg}" class="alert alert-danger" th:text="${resetErrorMsg}"></div>
+                <form th:action="@{/users/{id}/reset-password(id=${userId})}" th:object="${resetForm}" method="post">
+                    <div class="fgrid">
+                        <div>
+                            <label class="flbl">New Password *</label>
+                            <input th:field="*{newPassword}" type="password" required minlength="6" class="finp">
+                            <div th:if="${#fields.hasErrors('newPassword')}" th:errors="*{newPassword}" class="ferr"></div>
+                        </div>
+                        <div>
+                            <label class="flbl">Confirm Password *</label>
+                            <input th:field="*{confirmPassword}" type="password" required minlength="6" class="finp">
+                            <div th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}" class="ferr"></div>
+                        </div>
+                        <div style="grid-column:1 / -1;">
+                            <label class="chk"><input type="checkbox" th:field="*{mustChangePassword}"> Flag user to change password at next login</label>
+                        </div>
+                        <div style="grid-column:1 / -1;">
+                            <button type="submit" class="btn" style="background:#fef3c7;color:#92400e;">Reset Password</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

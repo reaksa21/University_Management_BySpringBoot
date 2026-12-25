@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: shell('Users & RBAC', 'users', ~{::main})}">
+<body>
+<main class="content-body">
+    <style>
+        .subnav{display:flex;gap:8px;margin-bottom:16px}
+        .btn-soft{background:#e2e8f0;color:#0f172a;text-decoration:none}
+        .btn-sm{padding:5px 10px;font-size:.78rem}
+        .btn-danger-soft{background:#fee2e2;color:#991b1b}
+        .btn-ok-soft{background:#dcfce7;color:#166534}
+        .fld{padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px}
+        .you-tag{font-size:.72rem;margin-left:4px;background:#dbeafe;color:#1e40af;padding:2px 6px;border-radius:999px}
+    </style>
+
+    <div class="subnav">
+        <a th:href="@{/users}" class="btn btn-primary" style="text-decoration:none;">Users</a>
+        <a th:href="@{/roles}" class="btn btn-soft">Roles &amp; Permissions</a>
+    </div>
+
+    <div th:if="${successMsg}" class="alert alert-info" th:text="${successMsg}"></div>
+    <div th:if="${errorMsg}" class="alert alert-danger" th:text="${errorMsg}"></div>
+
+    <section class="panel">
+        <div class="panel-header" style="flex-wrap:wrap;gap:12px;">
+            <form th:action="@{/users}" method="get" style="display:flex;gap:8px;flex-wrap:wrap;flex:1;max-width:620px;">
+                <input name="q" th:value="${q}" placeholder="Search username, full name, or email..." class="fld" style="flex:1;min-width:200px;">
+                <select name="roleId" class="fld">
+                    <option value="">All Roles</option>
+                    <option th:each="r : ${roles}" th:value="${r.roleId()}"
+                            th:text="${r.roleCode() + ' - ' + r.roleName()}"
+                            th:selected="${selectedRoleId != null and selectedRoleId == r.roleId()}"></option>
+                </select>
+                <button type="submit" class="btn btn-soft">Filter</button>
+            </form>
+            <a th:href="@{/users/new}" class="btn btn-primary" style="text-decoration:none;">+ New User</a>
+        </div>
+
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Username</th>
+                    <th>Full Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Last Login (UTC)</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${usersPage.empty}">
+                    <td colspan="7" class="muted" style="text-align:center;padding:26px;">No matching users found.</td>
+                </tr>
+                <tr th:each="u : ${usersPage.content}">
+                    <td>
+                        <code th:text="${u.username()}">admin</code>
+                        <span th:if="${currentUserId != null and u.userId() == currentUserId}" class="you-tag">You</span>
+                    </td>
+                    <td th:text="${u.fullName()}" style="font-weight:600;"></td>
+                    <td th:text="${u.email() ?: '-'}">-</td>
+                    <td><span class="role-pill" th:text="${u.roleCode()}">ADMIN</span></td>
+                    <td>
+                        <span class="status-pill" th:classappend="${u.active()} ? ' status-ok' : ' status-muted'"
+                              th:text="${u.active() ? 'ACTIVE' : 'DISABLED'}">ACTIVE</span>
+                        <div th:if="${u.mustChangePassword()}" class="muted" style="font-size:.72rem;margin-top:2px;">Must change pwd</div>
+                    </td>
+                    <td th:text="${u.lastLoginAt() != null ? #temporals.format(u.lastLoginAt(), 'yyyy-MM-dd HH:mm') : 'Never'}">-</td>
+                    <td>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                            <a th:href="@{/users/{id}/edit(id=${u.userId()})}" class="btn btn-soft btn-sm">Edit / Password</a>
+                            <form th:if="${currentUserId == null or u.userId() != currentUserId}"
+                                  th:action="@{/users/{id}/toggle-status(id=${u.userId()})}" method="post">
+                                <button type="submit" class="btn btn-sm"
+                                        th:classappend="${u.active()} ? ' btn-danger-soft' : ' btn-ok-soft'"
+                                        th:text="${u.active() ? 'Disable' : 'Enable'}">Disable</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div th:if="${usersPage.totalPages > 1}"
+             style="padding:14px 20px;display:flex;justify-content:space-between;align-items:center;">
+            <span class="muted" th:text="'Page ' + (${usersPage.number + 1}) + ' of ' + ${usersPage.totalPages}"></span>
+            <div style="display:flex;gap:8px;">
+                <a th:if="${usersPage.hasPrevious()}"
+                   th:href="@{/users(q=${q}, roleId=${selectedRoleId}, page=${usersPage.number - 1})}"
+                   class="btn btn-soft">Previous</a>
+                <a th:if="${usersPage.hasNext()}"
+                   th:href="@{/users(q=${q}, roleId=${selectedRoleId}, page=${usersPage.number + 1})}"
+                   class="btn btn-soft">Next</a>
+            </div>
+        </div>
+    </section>
+</main>
+</body>
+</html>

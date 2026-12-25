@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: shell(${studentId == null ? 'New Student' : 'Edit Student'}, 'students', ~{::main})}">
+<body>
+<main class="content-body">
+    <section class="panel" style="max-width:860px;">
+        <div class="panel-header">
+            <h3 th:text="${studentId == null ? 'Register New Student' : 'Edit Student'}">Student Form</h3>
+            <a th:href="@{/students}" class="btn" style="background:#e2e8f0; text-decoration:none; color:#0f172a;">Back to List</a>
+        </div>
+
+        <div style="padding:20px;">
+            <div th:if="${errorMsg}" class="alert alert-danger" th:text="${errorMsg}"></div>
+
+            <form th:action="${studentId == null} ? @{/students(_csrf=${_csrf.token})} : @{/students/{id}(id=${studentId}, _csrf=${_csrf.token})}"
+                  th:object="${studentForm}" method="post" enctype="multipart/form-data">
+
+                <input type="hidden" th:field="*{photoPath}">
+
+                <div th:if="${#fields.hasAnyErrors()}" class="alert alert-danger" style="margin-bottom:16px;">
+                    Please fix the highlighted validation errors below.
+                </div>
+
+                <!-- Profile Photo Upload Box -->
+                <div style="display:flex; align-items:center; gap:18px; flex-wrap:wrap; margin-bottom:20px; padding:14px 16px; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:10px;">
+                    <div style="width:96px; height:112px; border-radius:8px; overflow:hidden; border:1px solid #cbd5e1; background:#e2e8f0; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                        <img id="photoPreview"
+                             th:src="${studentForm.photoPath != null and !studentForm.photoPath.isBlank()} ? @{${studentForm.photoPath}} : ''"
+                             th:style="${studentForm.photoPath != null and !studentForm.photoPath.isBlank()} ? 'width:100%; height:100%; object-fit:cover; display:block;' : 'display:none; width:100%; height:100%; object-fit:cover;'"
+                             alt="Student photo">
+                        <span id="photoPlaceholder"
+                              th:style="${studentForm.photoPath != null and !studentForm.photoPath.isBlank()} ? 'display:none;' : 'color:#64748b; font-size:0.8rem; text-align:center; padding:6px;'">No Photo</span>
+                    </div>
+                    <div style="flex:1; min-width:220px;">
+                        <label style="display:block; font-weight:600; margin-bottom:6px;">Profile Photo</label>
+                        <input type="file" name="photo" id="photoInput" accept=".jpg,.jpeg,.png,.webp"
+                               style="display:block; width:100%; max-width:340px;">
+                        <div class="muted" style="font-size:0.8rem; margin-top:6px;">
+                            JPG, PNG, or WEBP (max 2 MB). Saved under <code>uploads/students/</code>.
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:16px;">
+                    <div>
+                        <label style="display:block; font-size:0.84rem; font-weight:600; margin-bottom:5px;">
+                            Student Code (Auto)
+                        </label>
+                        <input th:field="*{studentCode}" readonly tabindex="-1"
+                               style="width:100%; padding:9px 11px; border:1px solid #cbd5e1; border-radius:8px; background:#f1f5f9; color:#475569; cursor:not-allowed;">
+                        <div th:if="${#fields.hasErrors('studentCode')}" th:errors="*{studentCode}" style="color:#b91c1c; font-size:0.78rem; margin-top:4px;"></div>
+                    </div>
+
+                    <div>
+                        <label style="display:block; font-size:0.84rem; font-weight:600; margin-bottom:5px;">Program *</label>
+                        <select th:field="*{programId}" id="studentProgram" required
+                                style="width:100%; padding:9px 11px; border:1px solid #cbd5e1; border-radius:8px;">
+                            <option value="" data-years="8">-- Select Program --</option>
+                            <option th:each="p : ${programs}"
+                                    th:value="${p.programId()}"
+                                    th:attr="data-years=${p.durationYears()}"
+                                    th:text="${p.programCode() + ' - ' + p.programName() + (p.active() ? '' : ' (Inactive)')}"></option>
+                        </select>
+                        <div th:if="${#fields.hasErrors('programId')}" th:errors="*{programId}" style="color:#b91c1c; font-size:0.78rem; margin-top:4px;"></div>
+                    </div>
+
+                    <div>
+                        <label style="display:block; font-size:0.84rem; font-weight:600; margin-bottom:5px;">Full Name (English) *</label>
+                        <input th:field="*{fullName}" required
+                               style="width:100%; padding:9px 11px; border:1px solid #cbd5e1; border-radius:8px;">
+                        <div th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}" style="color:#b91c1c; font-size:0.78rem; margin-top:4px;"></div>
+                    </div>
+
+                    <div>
+                        <label style="display:block; font-size:0.84rem; font-weight:600; margin-bottom:5px;">Full Name (Khmer)</label>
+                        <input th:field="*{fullNameKh}" placeholder="ឈ្មោះជាភាសាខ្មែរ"
+                               style="width:100%; padding:9px 11px; border:1px solid #cbd5e1; border-radius:8px;">
+                        <div th:if="${#fields.hasErrors('fullNameKh')}" th:errors="*{fullNameKh}" style="color:#b91c1c; font-size:0.78rem; margin-top:4px;"></div>
+                    </div>
+
+                    <div>
+                        <label style="display:block; font-size:0.84rem; font-weight:600; margin-bottom:5px;">Gender *</label>
+                        <select th:field="*{gender}" required
+                                style="width:100%; padding:9px 11px; border:1px solid #cbd5e1; border-radius:8px;">
+                            <option th:each="g : ${genders}" th:value="${g}" th:text="${g}"></option>
+                        </select>
+                        <div th:if="${#fields.hasErrors('gender')}" th:errors="*{gender}" style="color:#b91c1c; font-size:0.78rem; margin-top:4px;"></div>
+                    </div>
+
+                    <div>
+                        <label style="display:block; font-size:0.84rem; font-weight:600; margin-bottom:5px;">
+                            Year Level * <span class="muted" id="yearLevelHint" style="font-weight:400;">(1–8)</span>
+                        </label>
+                        <input th:field="*{currentYearLevel}" id="studentYearLevel" type="number" min="1" max="8" required
+                               style="width:100%; padding:9px 11px; border:1px solid #cbd5e1; border-radius:8px;">
+                        <div th:if="${#fields.hasErrors('currentYearLevel')}" th:errors="*{currentYearLevel}" style="color:#b91c1c; font-size:0.78rem; margin-top:4px;"></div>
+                    </div>
+
+                    <div>
+                        <label style="display:block; font-size:0.84rem; font-weight:600; margin-bottom:5px;">Date of Birth *</label>
+                        <input th:field="*{dateOfBirth}" type="date" required
+                               style="width:100%; padding:9px 11px; border:1px solid #cbd5e1; border-radius:8px;">
+                        <div th:if="${#fields.hasErrors('dateOfBirth')}" th:errors="*{dateOfBirth}" style="color:#b91c1c; font-size:0.78rem; margin-top:4px;"></div>
+                    </div>
+
+                    <div>
+                        <label style="display:block; font-size:0.84rem; font-weight:600; margin-bottom:5px;">Enrollment Date *</label>
+                        <input th:field="*{enrollmentDate}" type="date" required
+                               style="width:100%; padding:9px 11px; border:1px solid #cbd5e1; border-radius:8px;">
+                        <div th:if="${#fields.hasErrors('enrollmentDate')}" th:errors="*{enrollmentDate}" style="color:#b91c1c; font-size:0.78rem; margin-top:4px;"></div>
+                    </div>
+
+                    <div>
+                        <label style="display:block; font-size:0.84rem; font-weight:600; margin-bottom:5px;">Phone</label>
+                        <input th:field="*{phone}"
+                               style="width:100%; padding:9px 11px; border:1px solid #cbd5e1; border-radius:8px;">
+                        <div th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}" style="color:#b91c1c; font-size:0.78rem; margin-top:4px;"></div>
+                    </div>
+
+                    <div>
+                        <label style="display:block; font-size:0.84rem; font-weight:600; margin-bottom:5px;">Email</label>
+                        <input th:field="*{email}" type="email"
+                               style="width:100%; padding:9px 11px; border:1px solid #cbd5e1; border-radius:8px;">
+                        <div th:if="${#fields.hasErrors('email')}" th:errors="*{email}" style="color:#b91c1c; font-size:0.78rem; margin-top:4px;"></div>
+                    </div>
+
+                    <div>
+                        <label style="display:block; font-size:0.84rem; font-weight:600; margin-bottom:5px;">Batch</label>
+                        <input th:field="*{batchName}" placeholder="e.g. Gen 20"
+                               style="width:100%; padding:9px 11px; border:1px solid #cbd5e1; border-radius:8px;">
+                    </div>
+
+                    <div>
+                        <label style="display:block; font-size:0.84rem; font-weight:600; margin-bottom:5px;">Status *</label>
+                        <select th:field="*{status}" required
+                                style="width:100%; padding:9px 11px; border:1px solid #cbd5e1; border-radius:8px;">
+                            <option th:each="st : ${statuses}" th:value="${st}" th:text="${st}"></option>
+                        </select>
+                    </div>
+
+                    <div style="grid-column: 1 / -1;">
+                        <label style="display:block; font-size:0.84rem; font-weight:600; margin-bottom:5px;">Address</label>
+                        <input th:field="*{address}"
+                               style="width:100%; padding:9px 11px; border:1px solid #cbd5e1; border-radius:8px;">
+                    </div>
+
+                    <div style="grid-column: 1 / -1; display:flex; gap:10px; padding-top:6px;">
+                        <button type="submit" class="btn btn-primary"
+                                th:text="${studentId == null ? 'Save Student' : 'Update Student'}">Save</button>
+                        <a th:href="@{/students}" class="btn" style="background:#e2e8f0; text-decoration:none; color:#0f172a;">Cancel</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <script>
+        (function () {
+            const photoInput = document.getElementById('photoInput');
+            const preview = document.getElementById('photoPreview');
+            const placeholder = document.getElementById('photoPlaceholder');
+            if (photoInput && preview && placeholder) {
+                photoInput.addEventListener('change', function () {
+                    const file = this.files && this.files[0];
+                    if (file) {
+                        preview.src = URL.createObjectURL(file);
+                        preview.style.display = 'block';
+                        placeholder.style.display = 'none';
+                    }
+                });
+            }
+
+            const programSelect = document.getElementById('studentProgram');
+            const yearInput = document.getElementById('studentYearLevel');
+            const yearHint = document.getElementById('yearLevelHint');
+            if (!programSelect || !yearInput) return;
+
+            function syncMaxYears() {
+                const opt = programSelect.options[programSelect.selectedIndex];
+                const years = opt ? parseInt(opt.getAttribute('data-years'), 10) : 0;
+                if (years > 0) {
+                    yearInput.max = String(years);
+                    if (yearHint) yearHint.textContent = '(1–' + years + ')';
+                    if (parseInt(yearInput.value, 10) > years) {
+                        yearInput.value = String(years);
+                    }
+                } else {
+                    yearInput.max = '8';
+                    if (yearHint) yearHint.textContent = '(1–8)';
+                }
+            }
+
+            programSelect.addEventListener('change', syncMaxYears);
+            syncMaxYears();
+        })();
+    </script>
+</main>
+</body>
+</html>

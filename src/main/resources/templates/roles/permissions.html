@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: shell('Role Permissions', 'users', ~{::main})}">
+<body>
+<main class="content-body">
+    <style>
+        .btn-soft{background:#e2e8f0;color:#0f172a;text-decoration:none}
+        .flbl{display:block;font-size:.84rem;font-weight:600;margin-bottom:5px}
+        .finp{width:100%;padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box}
+        .ferr{color:#b91c1c;font-size:.78rem;margin-top:4px}
+        .ct{text-align:center}
+        .ds-sel{padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:.82rem}
+    </style>
+
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px;">
+        <a th:href="@{/roles}" class="btn btn-soft">&larr; Back to Roles</a>
+        <span class="role-pill" th:text="${roleInfo.roleCode()}">ADMIN</span>
+        <span class="muted" style="font-size:.84rem;" th:text="${roleInfo.systemRole() ? 'System role' : 'Custom role'}"></span>
+    </div>
+
+    <div th:if="${successMsg}" class="alert alert-info" th:text="${successMsg}"></div>
+    <div th:if="${errorMsg}" class="alert alert-danger" th:text="${errorMsg}"></div>
+
+    <form th:action="@{/roles/{id}/permissions(id=${roleInfo.roleId()})}" th:object="${permissionsForm}" method="post">
+        <section class="panel" style="margin-bottom:20px;">
+            <div class="panel-header"><h3>Role Details</h3></div>
+            <div style="padding:18px 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;">
+                <div>
+                    <label class="flbl">Role Name *</label>
+                    <input th:field="*{roleName}" required class="finp">
+                    <div th:if="${#fields.hasErrors('roleName')}" th:errors="*{roleName}" class="ferr"></div>
+                </div>
+                <div>
+                    <label class="flbl">Description</label>
+                    <input th:field="*{description}" class="finp">
+                </div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header" style="flex-wrap:wrap;gap:10px;">
+                <h3>Permission Matrix</h3>
+                <button type="submit" class="btn btn-primary">Save Permissions</button>
+            </div>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Module</th>
+                        <th class="ct">All</th>
+                        <th class="ct">View</th>
+                        <th class="ct">Create</th>
+                        <th class="ct">Edit</th>
+                        <th class="ct">Delete</th>
+                        <th class="ct">Approve</th>
+                        <th class="ct">Export</th>
+                        <th>Data Scope</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(permissionsForm.rows)}">
+                        <td colspan="9" class="muted ct" style="padding:24px;">No permission modules seeded in <code>dbo.permissions</code>.</td>
+                    </tr>
+                    <tr th:each="row, stat : *{rows}" class="perm-row">
+                        <td>
+                            <input type="hidden" th:field="*{rows[__${stat.index}__].permissionId}">
+                            <input type="hidden" th:field="*{rows[__${stat.index}__].moduleCode}">
+                            <input type="hidden" th:field="*{rows[__${stat.index}__].moduleName}">
+                            <div th:text="${row.moduleName}" style="font-weight:600;"></div>
+                            <code th:text="${row.moduleCode}" style="font-size:.75rem;"></code>
+                        </td>
+                        <td class="ct"><input type="checkbox" class="row-toggle" title="Toggle all for this module"></td>
+                        <td class="ct"><input type="checkbox" class="perm-cb" th:field="*{rows[__${stat.index}__].canView}"></td>
+                        <td class="ct"><input type="checkbox" class="perm-cb" th:field="*{rows[__${stat.index}__].canCreate}"></td>
+                        <td class="ct"><input type="checkbox" class="perm-cb" th:field="*{rows[__${stat.index}__].canEdit}"></td>
+                        <td class="ct"><input type="checkbox" class="perm-cb" th:field="*{rows[__${stat.index}__].canDelete}"></td>
+                        <td class="ct"><input type="checkbox" class="perm-cb" th:field="*{rows[__${stat.index}__].canApprove}"></td>
+                        <td class="ct"><input type="checkbox" class="perm-cb" th:field="*{rows[__${stat.index}__].canExport}"></td>
+                        <td>
+                            <select th:field="*{rows[__${stat.index}__].dataScope}" class="ds-sel">
+                                <option th:each="ds : ${dataScopes}" th:value="${ds}" th:text="${ds}"></option>
+                            </select>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div style="padding:14px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                <span class="muted" style="font-size:.82rem;">Permission updates take effect on each user's next sign-in.</span>
+                <button type="submit" class="btn btn-primary">Save Permissions</button>
+            </div>
+        </section>
+    </form>
+
+    <script>
+        (function () {
+            document.querySelectorAll('.perm-row').forEach(function (row) {
+                const toggle = row.querySelector('.row-toggle');
+                const boxes = Array.from(row.querySelectorAll('.perm-cb'));
+                if (!toggle || !boxes.length) return;
+                const sync = function () { toggle.checked = boxes.every(function (cb) { return cb.checked; }); };
+                toggle.addEventListener('change', function () {
+                    boxes.forEach(function (cb) { cb.checked = toggle.checked; });
+                });
+                boxes.forEach(function (cb) { cb.addEventListener('change', sync); });
+                sync();
+            });
+        })();
+    </script>
+</main>
+</body>
+</html>

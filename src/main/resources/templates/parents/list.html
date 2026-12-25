@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: shell('Parents', 'parents', ~{::main})}">
+<body>
+<main class="content-body">
+    <div th:if="${successMsg}" class="alert alert-info" th:text="${successMsg}"></div>
+    <div th:if="${errorMsg}" class="alert alert-danger" th:text="${errorMsg}"></div>
+
+    <section class="panel">
+        <div class="panel-header" style="flex-wrap:wrap; gap:12px;">
+            <form th:action="@{/parents}" method="get" style="display:flex; gap:8px; flex:1; max-width:440px;">
+                <input name="q" th:value="${q}" placeholder="Search code, name, phone, occupation..."
+                       style="flex:1; padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px;">
+                <button type="submit" class="btn" style="background:#e2e8f0;">Search</button>
+            </form>
+            <a th:href="@{/parents/new}" class="btn btn-primary"
+               sec:authorize="hasAuthority('PARENT_CREATE') or hasRole('ADMIN')"
+               style="text-decoration:none;">+ New Parent</a>
+        </div>
+
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Full Name</th>
+                    <th>Gender</th>
+                    <th>Phone</th>
+                    <th>Email</th>
+                    <th>Occupation</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${parentsPage.empty}">
+                    <td colspan="8" class="muted" style="text-align:center; padding:28px;">
+                        No parents found. Click <strong>+ New Parent</strong> to add one.
+                    </td>
+                </tr>
+                <tr th:each="p : ${parentsPage.content}">
+                    <td><code th:text="${p.parentCode()}">PAR-001</code></td>
+                    <td th:text="${p.fullName()}" style="font-weight:600;"></td>
+                    <td th:text="${p.gender() ?: '-'}">-</td>
+                    <td th:text="${p.phone() ?: '-'}">-</td>
+                    <td th:text="${p.email() ?: '-'}">-</td>
+                    <td th:text="${p.occupation() ?: '-'}">-</td>
+                    <td>
+                        <span class="status-pill"
+                              th:classappend="${p.status() == 'ACTIVE'} ? ' status-ok' : ' status-muted'"
+                              th:text="${p.status()}">ACTIVE</span>
+                    </td>
+                    <td style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <a th:href="@{/parents/{id}/edit(id=${p.parentId()})}"
+                           sec:authorize="hasAuthority('PARENT_EDIT') or hasRole('ADMIN')"
+                           class="btn" style="padding:5px 10px; font-size:0.78rem; background:#e2e8f0; text-decoration:none; color:#0f172a;">Edit</a>
+
+                        <form th:action="@{/parents/{id}/toggle-status(id=${p.parentId()})}" method="post"
+                              sec:authorize="hasAuthority('PARENT_EDIT') or hasAuthority('PARENT_DELETE') or hasRole('ADMIN')">
+                            <button type="submit" class="btn"
+                                    style="padding:5px 10px; font-size:0.78rem;"
+                                    th:styleappend="${p.status() == 'ACTIVE'} ? 'background:#fee2e2; color:#991b1b;' : 'background:#dcfce7; color:#166534;'"
+                                    th:text="${p.status() == 'ACTIVE'} ? 'Deactivate' : 'Activate'">Deactivate</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div th:if="${parentsPage.totalPages > 1}"
+             style="padding:14px 20px; display:flex; justify-content:space-between; align-items:center;">
+            <span class="muted" th:text="'Page ' + (${parentsPage.number + 1}) + ' of ' + ${parentsPage.totalPages}"></span>
+            <div style="display:flex; gap:8px;">
+                <a th:if="${parentsPage.hasPrevious()}"
+                   th:href="@{/parents(q=${q}, page=${parentsPage.number - 1})}"
+                   class="btn" style="background:#e2e8f0; text-decoration:none; color:#0f172a;">Previous</a>
+                <a th:if="${parentsPage.hasNext()}"
+                   th:href="@{/parents(q=${q}, page=${parentsPage.number + 1})}"
+                   class="btn" style="background:#e2e8f0; text-decoration:none; color:#0f172a;">Next</a>
+            </div>
+        </div>
+    </section>
+</main>
+</body>
+</html>

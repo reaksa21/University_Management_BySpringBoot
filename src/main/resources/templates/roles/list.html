@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: shell('Roles & Permissions', 'users', ~{::main})}">
+<body>
+<main class="content-body">
+    <style>
+        .subnav{display:flex;gap:8px;margin-bottom:16px}
+        .btn-soft{background:#e2e8f0;color:#0f172a;text-decoration:none}
+        .btn-sm{padding:5px 10px;font-size:.78rem}
+        .flbl{display:block;font-size:.82rem;font-weight:600;margin-bottom:4px}
+        .finp{width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box}
+        .ferr{color:#b91c1c;font-size:.76rem;margin-top:3px}
+    </style>
+
+    <div class="subnav">
+        <a th:href="@{/users}" class="btn btn-soft">Users</a>
+        <a th:href="@{/roles}" class="btn btn-primary" style="text-decoration:none;">Roles &amp; Permissions</a>
+    </div>
+
+    <div th:if="${successMsg}" class="alert alert-info" th:text="${successMsg}"></div>
+    <div th:if="${errorMsg}" class="alert alert-danger" th:text="${errorMsg}"></div>
+
+    <section class="panel" style="margin-bottom:20px;">
+        <div class="panel-header"><h3>Create Custom Role</h3></div>
+        <div style="padding:18px 20px;">
+            <form th:action="@{/roles}" th:object="${roleForm}" method="post"
+                  style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;align-items:end;">
+                <div>
+                    <label class="flbl">Role Code *</label>
+                    <input th:field="*{roleCode}" required placeholder="e.g. LIBRARIAN" class="finp" style="text-transform:uppercase;">
+                    <div th:if="${#fields.hasErrors('roleCode')}" th:errors="*{roleCode}" class="ferr"></div>
+                </div>
+                <div>
+                    <label class="flbl">Role Name *</label>
+                    <input th:field="*{roleName}" required placeholder="e.g. Library Officer" class="finp">
+                    <div th:if="${#fields.hasErrors('roleName')}" th:errors="*{roleName}" class="ferr"></div>
+                </div>
+                <div>
+                    <label class="flbl">Description</label>
+                    <input th:field="*{description}" placeholder="Short description" class="finp">
+                </div>
+                <div>
+                    <button type="submit" class="btn btn-primary" style="width:100%;">+ Add Role</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-header"><h3>All Roles</h3></div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Role Code</th>
+                    <th>Role Name</th>
+                    <th>Description</th>
+                    <th>Type</th>
+                    <th>Users</th>
+                    <th>Active Modules</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(roles)}">
+                    <td colspan="7" class="muted" style="text-align:center;padding:24px;">No roles found.</td>
+                </tr>
+                <tr th:each="r : ${roles}">
+                    <td><code th:text="${r.roleCode()}">ADMIN</code></td>
+                    <td th:text="${r.roleName()}" style="font-weight:600;"></td>
+                    <td th:text="${r.description() ?: '-'}">-</td>
+                    <td>
+                        <span class="status-pill" th:classappend="${r.systemRole()} ? ' status-ok' : ' status-muted'"
+                              th:text="${r.systemRole() ? 'SYSTEM' : 'CUSTOM'}">SYSTEM</span>
+                    </td>
+                    <td th:text="${r.userCount()}">0</td>
+                    <td th:text="${r.activeModuleCount()}">0</td>
+                    <td>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                            <a th:href="@{/roles/{id}/permissions(id=${r.roleId()})}"
+                               class="btn btn-sm" style="background:#dbeafe;color:#1e40af;text-decoration:none;">Permissions</a>
+                            <form th:if="${!r.systemRole()}"
+                                  th:action="@{/roles/{id}/delete(id=${r.roleId()})}" method="post"
+                                  onsubmit="return confirm('Delete this custom role?');">
+                                <button type="submit" class="btn btn-sm" style="background:#fee2e2;color:#991b1b;">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>

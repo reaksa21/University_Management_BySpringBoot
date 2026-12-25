@@ -31,3 +31,11 @@ build/
 
 ### VS Code ###
 .vscode/
+
+src/main/resources/application-local.properties
+# Local context exports & uploads
+fix_context.txt
+p3c_context.txt
+project_context.txt
+db_schema.txt
+uploads/

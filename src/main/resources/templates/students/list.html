@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: shell('Students', 'students', ~{::main})}">
+<body>
+<main class="content-body">
+    <div th:if="${successMsg}" class="alert alert-info" th:text="${successMsg}"></div>
+    <div th:if="${errorMsg}" class="alert alert-danger" th:text="${errorMsg}"></div>
+
+    <section class="panel">
+        <div class="panel-header" style="flex-wrap:wrap; gap:12px;">
+            <form th:action="@{/students}" method="get" style="display:flex; gap:8px; flex:1; max-width:440px;">
+                <input name="q" th:value="${q}" placeholder="Search code, English or Khmer name..."
+                       style="flex:1; padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px;">
+                <button type="submit" class="btn" style="background:#e2e8f0;">Search</button>
+            </form>
+            <a th:href="@{/students/new}" class="btn btn-primary"
+               sec:authorize="hasAuthority('STUDENT_CREATE')"
+               style="text-decoration:none;">+ New Student</a>
+        </div>
+
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Photo</th>
+                    <th>Code</th>
+                    <th>Full Name</th>
+                    <th>Program</th>
+                    <th>Year</th>
+                    <th>Gender</th>
+                    <th>Phone</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${studentsPage.empty}">
+                    <td colspan="9" class="muted" style="text-align:center; padding:28px;">
+                        No students found. Add a Program under Academic Setup first, then click <strong>+ New Student</strong>.
+                    </td>
+                </tr>
+                <tr th:each="s : ${studentsPage.content}">
+                    <td>
+                        <img th:if="${s.photoPath() != null and !s.photoPath().isBlank()}"
+                             th:src="@{${s.photoPath()}}" alt="Photo"
+                             style="width:40px; height:40px; border-radius:50%; object-fit:cover; border:1px solid #cbd5e1; display:block;">
+                        <div th:unless="${s.photoPath() != null and !s.photoPath().isBlank()}"
+                             style="width:40px; height:40px; border-radius:50%; background:#dbeafe; color:#1e40af; font-weight:700; display:flex; align-items:center; justify-content:center; font-size:0.85rem;"
+                             th:text="${#strings.isEmpty(s.fullName()) ? 'S' : #strings.substring(s.fullName(), 0, 1).toUpperCase()}">S</div>
+                    </td>
+                    <td><code th:text="${s.studentCode()}">STU-001</code></td>
+                    <td>
+                        <div th:text="${s.fullName()}" style="font-weight:600;"></div>
+                        <div th:if="${s.fullNameKh()}" th:text="${s.fullNameKh()}" class="muted" style="font-size:0.82rem;"></div>
+                    </td>
+                    <td th:text="${s.programCode() + ' - ' + s.programName()}"></td>
+                    <td th:text="'Y' + ${s.currentYearLevel()}">Y1</td>
+                    <td th:text="${s.gender()}">MALE</td>
+                    <td th:text="${s.phone() ?: '-'}">-</td>
+                    <td>
+                        <span class="status-pill"
+                              th:classappend="${s.status().name() == 'ACTIVE'} ? ' status-ok' : ' status-muted'"
+                              th:text="${s.status()}">ACTIVE</span>
+                    </td>
+                    <td>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <a th:href="@{/students/{id}/edit(id=${s.studentId()})}"
+                               sec:authorize="hasAuthority('STUDENT_EDIT')"
+                               class="btn" style="padding:5px 10px; font-size:0.78rem; background:#e2e8f0; text-decoration:none; color:#0f172a;">Edit</a>
+
+                            <form th:if="${s.status().name() == 'ACTIVE'}"
+                                  th:action="@{/students/{id}/promote(id=${s.studentId()})}" method="post"
+                                  sec:authorize="hasAuthority('STUDENT_EDIT')">
+                                <button type="submit" class="btn" style="padding:5px 10px; font-size:0.78rem; background:#dbeafe; color:#1e40af;">Promote</button>
+                            </form>
+
+                            <form th:if="${s.status().name() != 'SUSPENDED'}"
+                                  th:action="@{/students/{id}/deactivate(id=${s.studentId()})}" method="post"
+                                  sec:authorize="hasAuthority('STUDENT_DELETE')"
+                                  onsubmit="return confirm('Mark this student as suspended?');">
+                                <button type="submit" class="btn" style="padding:5px 10px; font-size:0.78rem; background:#fee2e2; color:#991b1b;">Suspend</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div th:if="${studentsPage.totalPages > 1}"
+             style="padding:14px 20px; display:flex; justify-content:space-between; align-items:center;">
+            <span class="muted" th:text="'Page ' + (${studentsPage.number + 1}) + ' of ' + ${studentsPage.totalPages}"></span>
+            <div style="display:flex; gap:8px;">
+                <a th:if="${studentsPage.hasPrevious()}"
+                   th:href="@{/students(q=${q}, page=${studentsPage.number - 1})}"
+                   class="btn" style="background:#e2e8f0; text-decoration:none; color:#0f172a;">Previous</a>
+                <a th:if="${studentsPage.hasNext()}"
+                   th:href="@{/students(q=${q}, page=${studentsPage.number + 1})}"
+                   class="btn" style="background:#e2e8f0; text-decoration:none; color:#0f172a;">Next</a>
+            </div>
+        </div>
+    </section>
+</main>
+</body>
+</html>

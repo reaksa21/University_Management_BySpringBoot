@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<aside th:fragment="sidebar(activeNav)" class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <div class="brand-mark">A</div>
+        <div class="brand-text">
+            <span class="brand-title">ABC University</span>
+            <span class="brand-subtitle">Academic ERP</span>
+        </div>
+    </div>
+
+    <nav class="sidebar-nav" aria-label="Main navigation">
+        <div class="nav-group-label">Overview</div>
+        <a th:href="@{/dashboard}" class="nav-link"
+           th:classappend="${activeNav == 'dashboard'} ? ' active' : ''"
+           sec:authorize="hasAuthority('DASHBOARD_VIEW')">
+            <span>Dashboard</span>
+        </a>
+
+        <div class="nav-group-label"
+             sec:authorize="hasAnyAuthority('STUDENT_VIEW','PARENT_VIEW','TEACHER_VIEW','ACADEMIC_VIEW','ATTENDANCE_VIEW','SCORE_VIEW')">
+            Academics &amp; People
+        </div>
+        <a th:href="@{/students}" class="nav-link"
+           th:classappend="${activeNav == 'students'} ? ' active' : ''"
+           sec:authorize="hasAuthority('STUDENT_VIEW')">
+            <span>Students</span><span class="nav-badge">P3</span>
+        </a>
+        <a th:href="@{/parents}" class="nav-link"
+           th:classappend="${activeNav == 'parents'} ? ' active' : ''"
+           sec:authorize="hasAuthority('PARENT_VIEW')">
+            <span>Parents</span><span class="nav-badge">P3</span>
+        </a>
+        <a th:href="@{/teachers}" class="nav-link"
+           th:classappend="${activeNav == 'teachers'} ? ' active' : ''"
+           sec:authorize="hasAuthority('TEACHER_VIEW')">
+            <span>Teachers</span><span class="nav-badge">P3</span>
+        </a>
+        <a th:href="@{/academics}" class="nav-link"
+           th:classappend="${activeNav == 'academics'} ? ' active' : ''"
+           sec:authorize="hasAuthority('ACADEMIC_VIEW')">
+            <span>Academic Setup</span><span class="nav-badge">P3</span>
+        </a>
+        <a th:href="@{/attendance}" class="nav-link"
+           th:classappend="${activeNav == 'attendance'} ? ' active' : ''"
+           sec:authorize="hasAuthority('ATTENDANCE_VIEW')">
+            <span>Attendance</span><span class="nav-badge">P4</span>
+        </a>
+        <a th:href="@{/scores}" class="nav-link"
+           th:classappend="${activeNav == 'scores'} ? ' active' : ''"
+           sec:authorize="hasAuthority('SCORE_VIEW')">
+            <span>Scores &amp; Grades</span><span class="nav-badge">P4</span>
+        </a>
+
+        <div class="nav-group-label"
+             sec:authorize="hasAnyAuthority('EMPLOYEE_VIEW','PAYROLL_VIEW','TUITION_VIEW','REPORT_VIEW')">
+            HR &amp; Finance
+        </div>
+        <a th:href="@{/employees}" class="nav-link"
+           th:classappend="${activeNav == 'employees'} ? ' active' : ''"
+           sec:authorize="hasAuthority('EMPLOYEE_VIEW')">
+            <span>Employees &amp; Leave</span><span class="nav-badge">P5</span>
+        </a>
+        <a th:href="@{/payroll}" class="nav-link"
+           th:classappend="${activeNav == 'payroll'} ? ' active' : ''"
+           sec:authorize="hasAuthority('PAYROLL_VIEW')">
+            <span>Payroll</span><span class="nav-badge">P5</span>
+        </a>
+        <a th:href="@{/tuition}" class="nav-link"
+           th:classappend="${activeNav == 'tuition'} ? ' active' : ''"
+           sec:authorize="hasAuthority('TUITION_VIEW')">
+            <span>Tuition &amp; Billing</span><span class="nav-badge">P6</span>
+        </a>
+        <a th:href="@{/reports}" class="nav-link"
+           th:classappend="${activeNav == 'reports'} ? ' active' : ''"
+           sec:authorize="hasAuthority('REPORT_VIEW')">
+            <span>Reports</span><span class="nav-badge">P6</span>
+        </a>
+
+        <div class="nav-group-label" sec:authorize="hasAnyRole('ADMIN')">
+            Administration
+        </div>
+        <a th:href="@{/users}" class="nav-link"
+           th:classappend="${activeNav == 'users'} ? ' active' : ''"
+           sec:authorize="hasRole('ADMIN')">
+            <span>Users &amp; RBAC</span><span class="nav-badge">P3</span>
+        </a>
+        <a th:href="@{/settings}" class="nav-link"
+           th:classappend="${activeNav == 'settings'} ? ' active' : ''"
+           sec:authorize="hasRole('ADMIN')">
+            <span>Settings</span><span class="nav-badge">P3</span>
+        </a>
+    </nav>
+
+    <div class="sidebar-footer" sec:authorize="isAuthenticated()">
+        <div class="user-meta">
+            <div class="user-name" sec:authentication="principal.fullName">User</div>
+            <div class="user-role" sec:authentication="principal.roleCode">ROLE</div>
+        </div>
+        <form th:action="@{/logout}" method="post">
+            <button type="submit" class="btn btn-logout">Sign Out</button>
+        </form>
+    </div>
+</aside>
+</body>
+</html>

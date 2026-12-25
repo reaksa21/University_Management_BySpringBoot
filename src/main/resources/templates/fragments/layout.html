@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:fragment="shell(pageTitle, activeNav, content)">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle} + ' | ABC University'">ABC University</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/sidebar :: sidebar(${activeNav})}"></aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="main-panel">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button type="button" class="menu-toggle" id="menuToggle" aria-label="Toggle menu">
+                    &#9776;
+                </button>
+                <h1 class="page-title" th:text="${pageTitle}">Dashboard</h1>
+            </div>
+            <div class="topbar-right" sec:authorize="isAuthenticated()">
+                <span class="role-pill" sec:authentication="principal.roleCode">ADMIN</span>
+                <span class="topbar-user" sec:authentication="principal.fullName">Administrator</span>
+            </div>
+        </header>
+
+        <main class="content-body" th:replace="${content}"></main>
+    </div>
+</div>
+<script th:src="@{/js/app.js}" defer></script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: shell('Dashboard', 'dashboard', ~{::main})}">
+<body>
+<main class="content-body">
+    <section class="hero-strip">
+        <div>
+            <h2 th:text="${summary.universityName()}">University Management System</h2>
+            <p class="muted">
+                Active term:
+                <strong th:text="${summary.currentAcademicYear()}">2026-2027</strong>
+                &middot;
+                <strong th:text="${summary.currentSemester()}">Semester 1</strong>
+            </p>
+        </div>
+        <div class="term-chip" th:text="${summary.universityShortName()}">UMS</div>
+    </section>
+
+    <section class="kpi-grid">
+        <article class="kpi-card">
+            <span class="kpi-label">Active Students</span>
+            <strong class="kpi-value" th:text="${summary.activeStudents()}">0</strong>
+        </article>
+        <article class="kpi-card">
+            <span class="kpi-label">Active Teachers</span>
+            <strong class="kpi-value" th:text="${summary.activeTeachers()}">0</strong>
+        </article>
+        <article class="kpi-card">
+            <span class="kpi-label">Employees</span>
+            <strong class="kpi-value" th:text="${summary.activeEmployees()}">0</strong>
+        </article>
+        <article class="kpi-card">
+            <span class="kpi-label">Departments</span>
+            <strong class="kpi-value" th:text="${summary.activeDepartments()}">0</strong>
+        </article>
+        <article class="kpi-card">
+            <span class="kpi-label">Programs</span>
+            <strong class="kpi-value" th:text="${summary.activePrograms()}">0</strong>
+        </article>
+        <article class="kpi-card">
+            <span class="kpi-label">Parents</span>
+            <strong class="kpi-value" th:text="${summary.activeParents()}">0</strong>
+        </article>
+        <article class="kpi-card" sec:authorize="hasAnyRole('ADMIN','ACCOUNTANT')">
+            <span class="kpi-label">Tuition Collected</span>
+            <strong class="kpi-value"
+                    th:text="'$' + ${#numbers.formatDecimal(summary.tuitionCollected(), 1, 'COMMA', 2, 'POINT')}">$0.00</strong>
+        </article>
+        <article class="kpi-card" sec:authorize="hasAnyRole('ADMIN','ACCOUNTANT')">
+            <span class="kpi-label">Tuition Pending</span>
+            <strong class="kpi-value"
+                    th:text="'$' + ${#numbers.formatDecimal(summary.tuitionPending(), 1, 'COMMA', 2, 'POINT')}">$0.00</strong>
+            <span class="kpi-note" th:if="${summary.overdueInvoices() > 0}"
+                  th:text="${summary.overdueInvoices()} + ' overdue'">0 overdue</span>
+        </article>
+    </section>
+
+    <section class="panel" sec:authorize="hasRole('ADMIN')">
+        <div class="panel-header">
+            <h3>Recent Accounts</h3>
+            <span class="muted" th:text="${summary.activeUsers()} + ' active user(s)'">1 active user(s)</span>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Username</th>
+                    <th>Full Name</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Last Login (UTC)</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="u : ${summary.recentUsers()}">
+                    <td><code th:text="${u.username()}">admin</code></td>
+                    <td th:text="${u.fullName()}">System Administrator</td>
+                    <td th:text="${u.roleName()}">Administrator</td>
+                    <td>
+                        <span class="status-pill"
+                              th:classappend="${u.active()} ? ' status-ok' : ' status-muted'"
+                              th:text="${u.active()} ? 'Active' : 'Inactive'">Active</span>
+                    </td>
+                    <td th:text="${u.lastLoginAt() != null ? #temporals.format(u.lastLoginAt(), 'yyyy-MM-dd HH:mm') : 'Never'}">Never</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>

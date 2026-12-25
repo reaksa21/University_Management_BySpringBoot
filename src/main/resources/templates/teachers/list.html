@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: shell('Teachers', 'teachers', ~{::main})}">
+<body>
+<main class="content-body">
+    <div th:if="${successMsg}" class="alert alert-success" th:text="${successMsg}"></div>
+    <div th:if="${errorMsg}" class="alert alert-danger" th:text="${errorMsg}"></div>
+
+    <section class="panel">
+        <div class="panel-header" style="flex-wrap:wrap; gap:12px;">
+            <form th:action="@{/teachers}" method="get" style="display:flex; gap:8px; flex:1; min-width:240px; max-width:440px;">
+                <input type="text" name="q" th:value="${q}" placeholder="Search code, name, rank, department..."
+                       style="flex:1; padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px;">
+                <button type="submit" class="btn btn-primary">Search</button>
+                <a th:if="${q != null and !q.isBlank()}" th:href="@{/teachers}" class="btn"
+                   style="background:#e2e8f0; text-decoration:none; color:#0f172a;">Clear</a>
+            </form>
+            <a th:href="@{/teachers/new}" class="btn btn-primary" style="text-decoration:none;">+ New Teacher</a>
+        </div>
+
+        <div style="overflow-x:auto;">
+            <table class="data-table" style="width:100%; border-collapse:collapse;">
+                <thead>
+                <tr>
+                    <th>Photo</th>
+                    <th>Teacher Code</th>
+                    <th>Name</th>
+                    <th>Department</th>
+                    <th>Rank / Qualification</th>
+                    <th>Contract</th>
+                    <th>Phone</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${teachersPage.empty}">
+                    <td colspan="9" style="text-align:center; padding:24px; color:#64748b;">No teachers found.</td>
+                </tr>
+                <tr th:each="t : ${teachersPage.content}">
+                    <td>
+                        <img th:if="${t.photoPath() != null}" th:src="@{${t.photoPath()}}" alt="Photo"
+                             style="width:40px; height:40px; border-radius:50%; object-fit:cover; border:1px solid #cbd5e1; display:block;">
+                        <div th:unless="${t.photoPath() != null}"
+                             style="width:40px; height:40px; border-radius:50%; background:#dbeafe; color:#1e40af; font-weight:700; display:flex; align-items:center; justify-content:center; font-size:0.85rem;"
+                             th:text="${#strings.substring(t.fullName(), 0, 1).toUpperCase()}">T</div>
+                    </td>
+                    <td th:text="${t.teacherCode()}" style="font-weight:600;"></td>
+                    <td>
+                        <div th:text="${t.fullName()}" style="font-weight:600;"></div>
+                        <div th:if="${t.fullNameKh() != null and !t.fullNameKh().isBlank()}"
+                             th:text="${t.fullNameKh()}" class="muted" style="font-size:0.8rem;"></div>
+                    </td>
+                    <td th:text="${t.departmentName()}"></td>
+                    <td>
+                        <div th:text="${t.academicRank() != null ? t.academicRank() : '-'}"></div>
+                        <div th:if="${t.qualification() != null and !t.qualification().isBlank()}"
+                             th:text="${t.qualification()}" class="muted" style="font-size:0.8rem;"></div>
+                    </td>
+                    <td th:text="${t.contractType()}"></td>
+                    <td th:text="${t.phone() != null and !t.phone().isBlank() ? t.phone() : '-'}"></td>
+                    <td>
+                        <span th:text="${t.status()}"
+                              th:style="${#strings.toString(t.status()) == 'ACTIVE'} ? 'padding:3px 9px; border-radius:999px; font-size:0.75rem; font-weight:600; background:#dcfce7; color:#166534;' : 'padding:3px 9px; border-radius:999px; font-size:0.75rem; font-weight:600; background:#fee2e2; color:#991b1b;'"></span>
+                    </td>
+                    <td>
+                        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                            <a th:href="@{/teachers/{id}/edit(id=${t.teacherId()})}" class="btn"
+                               style="padding:5px 10px; font-size:0.8rem; background:#e2e8f0; color:#0f172a; text-decoration:none;">Edit</a>
+                            <form th:action="@{/teachers/{id}/toggle-status(id=${t.teacherId()})}" method="post" style="margin:0;">
+                                <button type="submit" class="btn"
+                                        th:text="${#strings.toString(t.status()) == 'ACTIVE'} ? 'Deactivate' : 'Activate'"
+                                        style="padding:5px 10px; font-size:0.8rem; background:#f8fafc; border:1px solid #cbd5e1; color:#334155;"></button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div th:if="${teachersPage.totalPages > 1}"
+             style="display:flex; justify-content:space-between; align-items:center; padding:14px 18px; border-top:1px solid #e2e8f0;">
+            <span class="muted" style="font-size:0.85rem;"
+                  th:text="'Page ' + (${teachersPage.number} + 1) + ' of ' + ${teachersPage.totalPages} + ' (' + ${teachersPage.totalElements} + ' total)'"></span>
+            <div style="display:flex; gap:8px;">
+                <a th:if="${teachersPage.hasPrevious()}"
+                   th:href="@{/teachers(q=${q}, page=${teachersPage.number - 1})}"
+                   class="btn" style="background:#e2e8f0; text-decoration:none; color:#0f172a;">Previous</a>
+                <a th:if="${teachersPage.hasNext()}"
+                   th:href="@{/teachers(q=${q}, page=${teachersPage.number + 1})}"
+                   class="btn" style="background:#e2e8f0; text-decoration:none; color:#0f172a;">Next</a>
+            </div>
+        </div>
+    </section>
+</main>
+</body>
+</html>

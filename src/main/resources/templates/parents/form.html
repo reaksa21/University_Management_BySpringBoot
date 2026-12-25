@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: shell(${isEdit} ? 'Edit Parent' : 'New Parent', 'parents', ~{::main})}">
+<body>
+<main class="content-body">
+    <div th:if="${errorMsg}" class="alert alert-danger" th:text="${errorMsg}"></div>
+
+    <section class="panel" style="max-width:860px;">
+        <div class="panel-header">
+            <h2 style="margin:0; font-size:1.05rem;" th:text="${isEdit} ? 'Edit Parent Profile' : 'Add Parent Profile'"></h2>
+            <a th:href="@{/parents}" class="btn" style="background:#e2e8f0; text-decoration:none; color:#0f172a;">Back</a>
+        </div>
+
+        <form th:action="${isEdit} ? @{/parents/{id}(id=${parentForm.parentId})} : @{/parents}"
+              th:object="${parentForm}" method="post" style="padding:20px;">
+
+            <input type="hidden" th:if="${isEdit}" th:field="*{parentId}">
+
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:16px; margin-bottom:20px;">
+                <div>
+                    <label style="display:block; font-weight:600; margin-bottom:6px;">Parent Code (Auto)</label>
+                    <input th:field="*{parentCode}" readonly
+                           style="width:100%; padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px; background:#f1f5f9; color:#475569;">
+                </div>
+
+                <div>
+                    <label style="display:block; font-weight:600; margin-bottom:6px;">Full Name *</label>
+                    <input th:field="*{fullName}" placeholder="Enter parent full name" required
+                           style="width:100%; padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px;">
+                    <div th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"
+                         style="color:#dc2626; font-size:0.8rem; margin-top:4px;"></div>
+                </div>
+
+                <div>
+                    <label style="display:block; font-weight:600; margin-bottom:6px;">Gender</label>
+                    <select th:field="*{gender}"
+                            style="width:100%; padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px;">
+                        <option value="">-- Select --</option>
+                        <option th:each="g : ${genders}" th:value="${g}" th:text="${g}"></option>
+                    </select>
+                </div>
+
+                <div>
+                    <label style="display:block; font-weight:600; margin-bottom:6px;">Phone</label>
+                    <input th:field="*{phone}" placeholder="012 345 678"
+                           style="width:100%; padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px;">
+                    <div th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"
+                         style="color:#dc2626; font-size:0.8rem; margin-top:4px;"></div>
+                </div>
+
+                <div>
+                    <label style="display:block; font-weight:600; margin-bottom:6px;">Email</label>
+                    <input type="email" th:field="*{email}" placeholder="parent@example.com"
+                           style="width:100%; padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px;">
+                    <div th:if="${#fields.hasErrors('email')}" th:errors="*{email}"
+                         style="color:#dc2626; font-size:0.8rem; margin-top:4px;"></div>
+                </div>
+
+                <div>
+                    <label style="display:block; font-weight:600; margin-bottom:6px;">Occupation</label>
+                    <input th:field="*{occupation}" placeholder="e.g. Business Owner, Teacher"
+                           style="width:100%; padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px;">
+                </div>
+
+                <div>
+                    <label style="display:block; font-weight:600; margin-bottom:6px;">Status</label>
+                    <select th:field="*{status}"
+                            style="width:100%; padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px;">
+                        <option value="ACTIVE">ACTIVE</option>
+                        <option value="INACTIVE">INACTIVE</option>
+                    </select>
+                </div>
+
+                <div style="grid-column:1 / -1;">
+                    <label style="display:block; font-weight:600; margin-bottom:6px;">Address</label>
+                    <textarea th:field="*{address}" rows="3" placeholder="Street, village, commune, district, province"
+                              style="width:100%; padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px;"></textarea>
+                </div>
+            </div>
+
+            <div style="display:flex; gap:10px; justify-content:flex-end;">
+                <a th:href="@{/parents}" class="btn" style="background:#e2e8f0; text-decoration:none; color:#0f172a;">Cancel</a>
+                <button type="submit" class="btn btn-primary" th:text="${isEdit} ? 'Save Changes' : 'Create Parent'">Save</button>
+            </div>
+        </form>
+    </section>
+</main>
+</body>
+</html>
