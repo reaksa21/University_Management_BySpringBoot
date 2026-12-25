@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: shell('Settings', 'settings', ~{::main})}">
+<body>
+<main class="content-body">
+    <style>
+        .sec-h{margin:0 0 12px;font-size:.95rem;color:#0f172a;padding-bottom:6px;border-bottom:1px solid #e2e8f0}
+        .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin-bottom:22px}
+        .flbl{display:block;font-size:.84rem;font-weight:600;margin-bottom:5px}
+        .finp{width:100%;padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;font-family:inherit}
+        .finp[disabled]{background:#f1f5f9;color:#475569;cursor:not-allowed}
+        .ferr{color:#b91c1c;font-size:.78rem;margin-top:4px}
+        .fchk{display:flex;align-items:center;gap:8px;font-size:.86rem;font-weight:600;padding-top:24px}
+        .fchk input{width:16px;height:16px}
+    </style>
+
+    <div th:if="${successMsg}" class="alert alert-info" th:text="${successMsg}"></div>
+
+    <section class="panel" style="max-width:860px;">
+        <div class="panel-header" style="flex-wrap:wrap;gap:8px;">
+            <h3>University &amp; System Settings</h3>
+            <span th:if="${updatedAt != null}" class="muted" style="font-size:.8rem;"
+                  th:text="'Last updated: ' + ${#temporals.format(updatedAt, 'yyyy-MM-dd HH:mm')} + ' UTC'"></span>
+        </div>
+
+        <div style="padding:20px;">
+            <form th:action="@{/settings}" th:object="${settingForm}" method="post">
+                <input type="hidden" th:field="*{currentAcademicYearId}">
+                <input type="hidden" th:field="*{currentSemesterId}">
+
+                <div th:if="${#fields.hasAnyErrors()}" class="alert alert-danger" style="margin-bottom:16px;">
+                    Please fix the highlighted validation errors below.
+                </div>
+
+                <h4 class="sec-h">University Profile</h4>
+                <div class="fgrid">
+                    <div>
+                        <label class="flbl">University Name *</label>
+                        <input th:field="*{universityName}" maxlength="200" required placeholder="ABC University" class="finp">
+                        <div th:if="${#fields.hasErrors('universityName')}" th:errors="*{universityName}" class="ferr"></div>
+                    </div>
+                    <div>
+                        <label class="flbl">Short Name</label>
+                        <input th:field="*{universityShortName}" maxlength="50" placeholder="ABC" class="finp">
+                        <div th:if="${#fields.hasErrors('universityShortName')}" th:errors="*{universityShortName}" class="ferr"></div>
+                    </div>
+                    <div>
+                        <label class="flbl">Logo Path</label>
+                        <input th:field="*{logoPath}" maxlength="300" placeholder="/images/abc-logo.png" class="finp">
+                        <div th:if="${#fields.hasErrors('logoPath')}" th:errors="*{logoPath}" class="ferr"></div>
+                    </div>
+                </div>
+
+                <h4 class="sec-h">Contact &amp; Campus</h4>
+                <div class="fgrid">
+                    <div>
+                        <label class="flbl">Email</label>
+                        <input th:field="*{email}" type="email" maxlength="150" placeholder="info@abcuniversity.edu.kh" class="finp">
+                        <div th:if="${#fields.hasErrors('email')}" th:errors="*{email}" class="ferr"></div>
+                    </div>
+                    <div>
+                        <label class="flbl">Phone</label>
+                        <input th:field="*{phone}" maxlength="50" placeholder="+855 ..." class="finp">
+                        <div th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}" class="ferr"></div>
+                    </div>
+                    <div>
+                        <label class="flbl">Website</label>
+                        <input th:field="*{website}" maxlength="200" placeholder="https://abcuniversity.edu.kh" class="finp">
+                        <div th:if="${#fields.hasErrors('website')}" th:errors="*{website}" class="ferr"></div>
+                    </div>
+                    <div style="grid-column:1 / -1;">
+                        <label class="flbl">Address</label>
+                        <textarea th:field="*{address}" rows="3" maxlength="350"
+                                  placeholder="Street, commune/sangkat, district, province/city..." class="finp"></textarea>
+                        <div th:if="${#fields.hasErrors('address')}" th:errors="*{address}" class="ferr"></div>
+                    </div>
+                </div>
+
+                <h4 class="sec-h">Currency &amp; Tuition Defaults</h4>
+                <div class="fgrid">
+                    <div>
+                        <label class="flbl">Default Currency *</label>
+                        <select th:field="*{defaultCurrency}" required class="finp">
+                            <option th:each="c : ${currencies}" th:value="${c.name()}" th:text="${c.name()}"></option>
+                        </select>
+                        <div th:if="${#fields.hasErrors('defaultCurrency')}" th:errors="*{defaultCurrency}" class="ferr"></div>
+                    </div>
+                    <div>
+                        <label class="flbl">USD to KHR Rate *</label>
+                        <input th:field="*{usdToKhrRate}" type="number" min="100" max="50000" step="0.01" required class="finp">
+                        <div th:if="${#fields.hasErrors('usdToKhrRate')}" th:errors="*{usdToKhrRate}" class="ferr"></div>
+                    </div>
+                    <div>
+                        <label class="flbl">Default Tuition Due Days *</label>
+                        <input th:field="*{defaultTuitionDueDays}" type="number" min="1" max="365" step="1" required class="finp">
+                        <div th:if="${#fields.hasErrors('defaultTuitionDueDays')}" th:errors="*{defaultTuitionDueDays}" class="ferr"></div>
+                    </div>
+                    <div>
+                        <label class="flbl">Late Penalty (%) *</label>
+                        <input th:field="*{latePenaltyPercent}" type="number" min="0" max="100" step="0.01" required class="finp">
+                        <div th:if="${#fields.hasErrors('latePenaltyPercent')}" th:errors="*{latePenaltyPercent}" class="ferr"></div>
+                    </div>
+                </div>
+
+                <h4 class="sec-h">Payroll, Attendance &amp; Academic Policies</h4>
+                <div class="fgrid">
+                    <div>
+                        <label class="flbl">Standard Working Days *</label>
+                        <input th:field="*{standardWorkingDays}" type="number" min="1" max="31" step="0.01" required class="finp">
+                        <div th:if="${#fields.hasErrors('standardWorkingDays')}" th:errors="*{standardWorkingDays}" class="ferr"></div>
+                    </div>
+                    <div>
+                        <label class="flbl">Standard Hours / Day *</label>
+                        <input th:field="*{standardHoursPerDay}" type="number" min="0.5" max="24" step="0.01" required class="finp">
+                        <div th:if="${#fields.hasErrors('standardHoursPerDay')}" th:errors="*{standardHoursPerDay}" class="ferr"></div>
+                    </div>
+                    <div>
+                        <label class="flbl">OT Rate Multiplier *</label>
+                        <input th:field="*{otRateMultiplier}" type="number" min="1" max="10" step="0.01" required class="finp">
+                        <div th:if="${#fields.hasErrors('otRateMultiplier')}" th:errors="*{otRateMultiplier}" class="ferr"></div>
+                    </div>
+                    <div>
+                        <label class="flbl">Late-to-Absent Ratio *</label>
+                        <input th:field="*{lateToAbsentRatio}" type="number" min="1" max="100" step="1" required class="finp">
+                        <div th:if="${#fields.hasErrors('lateToAbsentRatio')}" th:errors="*{lateToAbsentRatio}" class="ferr"></div>
+                    </div>
+                    <div>
+                        <label class="flbl">GPA Retake Policy *</label>
+                        <select th:field="*{gpaRetakePolicy}" required class="finp">
+                            <option value="HIGHEST">HIGHEST</option>
+                            <option value="LATEST">LATEST</option>
+                            <option th:if="${settingForm.gpaRetakePolicy != null and settingForm.gpaRetakePolicy != 'HIGHEST' and settingForm.gpaRetakePolicy != 'LATEST'}"
+                                    th:value="${settingForm.gpaRetakePolicy}"
+                                    th:text="${settingForm.gpaRetakePolicy}"></option>
+                        </select>
+                        <div th:if="${#fields.hasErrors('gpaRetakePolicy')}" th:errors="*{gpaRetakePolicy}" class="ferr"></div>
+                    </div>
+                    <div>
+                        <label class="fchk">
+                            <input type="checkbox" th:field="*{excusedCountsInAttendance}">
+                            <span>Excused counts in attendance</span>
+                        </label>
+                    </div>
+                </div>
+
+                <h4 class="sec-h">Current Academic Term (Read-Only)</h4>
+                <div class="fgrid">
+                    <div>
+                        <label class="flbl">Current Academic Year ID</label>
+                        <input th:value="${settingForm.currentAcademicYearId != null ? settingForm.currentAcademicYearId : 'Not set'}"
+                               disabled class="finp">
+                    </div>
+                    <div>
+                        <label class="flbl">Current Semester ID</label>
+                        <input th:value="${settingForm.currentSemesterId != null ? settingForm.currentSemesterId : 'Not set'}"
+                               disabled class="finp">
+                    </div>
+                </div>
+                <p class="muted" style="font-size:.8rem;margin:-10px 0 18px;">
+                    Managed once Academic Year &amp; Semester selectors are added in P4. Existing links are preserved when you save.
+                </p>
+
+                <div style="display:flex;justify-content:flex-end;gap:10px;padding-top:6px;">
+                    <button type="submit" class="btn btn-primary">Save Settings</button>
+                </div>
+            </form>
+        </div>
+    </section>
+</main>
+</body>
+</html>
