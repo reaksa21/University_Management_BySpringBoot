@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: shell('Enrollments', 'academics', ~{::main})}">
+<body>
+<main class="content-body">
+    <nav style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px;">
+        <a th:href="@{/academics}" class="btn" style="background:#e2e8f0; color:#0f172a;">Departments &amp; Programs</a>
+        <a th:href="@{/academics/calendar}" class="btn" style="background:#e2e8f0; color:#0f172a;">Years &amp; Semesters</a>
+        <a th:href="@{/academics/rooms}" class="btn" style="background:#e2e8f0; color:#0f172a;">Rooms</a>
+        <a th:href="@{/academics/assessment-types}" class="btn" style="background:#e2e8f0; color:#0f172a;">Assessment Types</a>
+        <a th:href="@{/academics/courses}" class="btn" style="background:#e2e8f0; color:#0f172a;">Courses</a>
+        <a th:href="@{/academics/class-sections}" class="btn" style="background:#e2e8f0; color:#0f172a;">Class Sections</a>
+        <a th:href="@{/academics/course-assignments}" class="btn" style="background:#e2e8f0; color:#0f172a;">Assignments</a>
+        <a th:href="@{/academics/enrollments}" class="btn btn-primary">Enrollments</a>
+        <a th:href="@{/academics/schedules}" class="btn" style="background:#e2e8f0; color:#0f172a;">Schedules</a>
+    </nav>
+
+    <div th:if="${successMsg}" class="alert alert-info" th:text="${successMsg}"></div>
+    <div th:if="${errorMsg}" class="alert alert-danger" th:text="${errorMsg}"></div>
+
+    <section class="panel" style="margin-bottom:24px;">
+        <div class="panel-header">
+            <h3>Enrollments</h3>
+            <span class="muted" th:text="${enrollments.size()} + ' total'">0 total</span>
+        </div>
+
+        <form th:action="@{/academics/enrollments}" method="get"
+              style="padding:16px 20px; border-bottom:1px solid #e2e8f0; display:flex; gap:10px; align-items:center;">
+            <select name="semesterId" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px;">
+                <option value="">All Semesters</option>
+                <option th:each="s : ${semesters}" th:value="${s.semesterId}"
+                        th:selected="${selectedSemesterId != null and selectedSemesterId == s.semesterId}"
+                        th:text="${s.semesterName}"></option>
+            </select>
+            <button type="submit" class="btn" style="background:#e2e8f0; color:#0f172a;">Filter</button>
+        </form>
+
+        <form th:action="@{/academics/enrollments}" method="post"
+              sec:authorize="hasAuthority('ACADEMIC_CREATE')"
+              style="padding:16px 20px; border-bottom:1px solid #e2e8f0; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <select name="studentId" required style="padding:8px 10px;">
+                <option value="">Student</option>
+                <option th:each="st : ${students}" th:value="${st.studentId}" th:text="${st.studentCode}"></option>
+            </select>
+            <select name="classSectionId" required style="padding:8px 10px;">
+                <option value="">Class Section</option>
+                <option th:each="cs : ${classSections}" th:value="${cs.classSectionId}" th:text="${cs.sectionCode}"></option>
+            </select>
+            <select name="semesterId" required style="padding:8px 10px;">
+                <option value="">Semester</option>
+                <option th:each="s : ${semesters}" th:value="${s.semesterId}" th:text="${s.semesterName}"></option>
+            </select>
+            <label style="font-size:0.85rem; color:#475569;">Date:
+                <input name="enrolledDate" type="date" required style="padding:8px 10px;">
+            </label>
+            <select name="status" style="padding:8px 10px;">
+                <option value="ACTIVE">ACTIVE</option>
+                <option value="INACTIVE">INACTIVE</option>
+            </select>
+            <button type="submit" class="btn btn-primary">Enroll</button>
+        </form>
+
+        <table style="width:100%; border-collapse:collapse;">
+            <thead>
+            <tr style="background:#f8fafc; text-align:left;">
+                <th style="padding:10px 14px;">Student</th>
+                <th style="padding:10px 14px;">Class Section</th>
+                <th style="padding:10px 14px;">Semester</th>
+                <th style="padding:10px 14px;">Enrolled Date</th>
+                <th style="padding:10px 14px;">Status</th>
+                <th style="padding:10px 14px;">Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="e : ${enrollments}" style="border-top:1px solid #e2e8f0;">
+                <td style="padding:10px 14px;">
+                    <span th:each="st : ${students}" th:if="${st.studentId == e.studentId}" th:text="${st.studentCode}"></span>
+                </td>
+                <td style="padding:10px 14px;">
+                    <span th:each="cs : ${classSections}" th:if="${cs.classSectionId == e.classSectionId}" th:text="${cs.sectionCode}"></span>
+                </td>
+                <td style="padding:10px 14px;">
+                    <span th:each="s : ${semesters}" th:if="${s.semesterId == e.semesterId}" th:text="${s.semesterName}"></span>
+                </td>
+                <td style="padding:10px 14px;" th:text="${e.enrolledDate}"></td>
+                <td style="padding:10px 14px;" th:text="${e.status}"></td>
+                <td style="padding:10px 14px;">
+                    <details style="margin-bottom:6px;">
+                        <summary style="cursor:pointer; color:#2563eb;">Edit</summary>
+                        <form th:action="@{/academics/enrollments/{id}/update(id=${e.enrollmentId})}" method="post"
+                              sec:authorize="hasAuthority('ACADEMIC_EDIT')"
+                              style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;">
+                            <select name="studentId" required style="padding:6px 8px;">
+                                <option th:each="st : ${students}" th:value="${st.studentId}" th:selected="${st.studentId == e.studentId}" th:text="${st.studentCode}"></option>
+                            </select>
+                            <select name="classSectionId" required style="padding:6px 8px;">
+                                <option th:each="cs : ${classSections}" th:value="${cs.classSectionId}" th:selected="${cs.classSectionId == e.classSectionId}" th:text="${cs.sectionCode}"></option>
+                            </select>
+                            <select name="semesterId" required style="padding:6px 8px;">
+                                <option th:each="s : ${semesters}" th:value="${s.semesterId}" th:selected="${s.semesterId == e.semesterId}" th:text="${s.semesterName}"></option>
+                            </select>
+                            <input name="enrolledDate" type="date" th:value="${e.enrolledDate}" required style="padding:6px 8px;">
+                            <select name="status" style="padding:6px 8px;">
+                                <option value="ACTIVE" th:selected="${e.status == 'ACTIVE'}">ACTIVE</option>
+                                <option value="INACTIVE" th:selected="${e.status == 'INACTIVE'}">INACTIVE</option>
+                            </select>
+                            <button type="submit" class="btn btn-primary" style="padding:6px 10px;">Save</button>
+                        </form>
+                    </details>
+                    <form th:action="@{/academics/enrollments/{id}/delete(id=${e.enrollmentId})}" method="post"
+                          sec:authorize="hasAuthority('ACADEMIC_DELETE')" style="display:inline;">
+                        <button type="submit" class="btn" style="background:#fee2e2; color:#991b1b; padding:6px 10px;">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            <tr th:if="${enrollments.isEmpty()}">
+                <td colspan="6" style="padding:18px 14px; text-align:center; color:#64748b;">No enrollments found.</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+</body>
+</html>

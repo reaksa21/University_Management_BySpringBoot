@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: shell('Assessment Types', 'academics', ~{::main})}">
+<body>
+<main class="content-body">
+    <nav style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px;">
+        <a th:href="@{/academics}" class="btn" style="background:#e2e8f0; color:#0f172a;">Departments &amp; Programs</a>
+        <a th:href="@{/academics/calendar}" class="btn" style="background:#e2e8f0; color:#0f172a;">Years &amp; Semesters</a>
+        <a th:href="@{/academics/rooms}" class="btn" style="background:#e2e8f0; color:#0f172a;">Rooms</a>
+        <a th:href="@{/academics/assessment-types}" class="btn btn-primary">Assessment Types</a>
+    </nav>
+
+    <div th:if="${successMsg}" class="alert alert-info" th:text="${successMsg}"></div>
+    <div th:if="${errorMsg}" class="alert alert-danger" th:text="${errorMsg}"></div>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h3>Assessment Types</h3>
+            <span class="status-pill"
+                  th:classappend="${activeWeightTotal != null and activeWeightTotal.doubleValue() == 100.0} ? ' status-ok' : ' status-muted'"
+                  th:text="'Active Default Weight Total: ' + ${#numbers.formatDecimal(activeWeightTotal, 1, 2)} + '%'">
+                Active Default Weight Total: 0.00%
+            </span>
+        </div>
+
+        <form th:action="@{/academics/assessment-types}" method="post"
+              sec:authorize="hasAuthority('ACADEMIC_CREATE')"
+              style="padding:16px 20px; border-bottom:1px solid #e2e8f0; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <input name="typeCode" placeholder="Code (e.g. MIDTERM)" maxlength="30" required
+                   style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px; width:150px;">
+            <input name="typeName" placeholder="Assessment Name" maxlength="80" required
+                   style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px; flex:1; min-width:190px;">
+            <input name="defaultWeight" type="number" step="0.01" min="0" max="100" value="0.00" required
+                   title="Default weight percent (0-100)"
+                   style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px; width:110px;">
+            <input name="sortOrder" type="number" value="0" required
+                   title="Sort order"
+                   style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px; width:80px;">
+            <label style="display:flex; align-items:center; gap:6px; font-size:0.85rem; color:#334155;">
+                <input name="attendanceSynced" type="checkbox" value="true">
+                Attendance-synced
+            </label>
+            <button type="submit" class="btn btn-primary">+ Add Type</button>
+        </form>
+
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Order</th>
+                    <th>Code</th>
+                    <th>Name</th>
+                    <th>Default Weight</th>
+                    <th>Attendance Sync</th>
+                    <th>Status</th>
+                    <th sec:authorize="hasAnyAuthority('ACADEMIC_EDIT', 'ACADEMIC_DELETE')">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${assessmentTypes.empty}">
+                    <td colspan="7" class="muted" style="text-align:center; padding:24px;">
+                        No assessment types yet. Add items like Attendance, Quiz, Midterm, and Final above.
+                    </td>
+                </tr>
+                <th:block th:each="a : ${assessmentTypes}">
+                    <tr>
+                        <td th:text="${a.sortOrder()}">1</td>
+                        <td><code th:text="${a.typeCode()}">MIDTERM</code></td>
+                        <td th:text="${a.typeName()}">Midterm Exam</td>
+                        <td th:text="${#numbers.formatDecimal(a.defaultWeight(), 1, 2)} + '%'">30.00%</td>
+                        <td>
+                            <span th:if="${a.attendanceSynced()}" class="status-pill status-ok">Synced</span>
+                            <span th:unless="${a.attendanceSynced()}" class="muted">Manual</span>
+                        </td>
+                        <td>
+                            <span class="status-pill"
+                                  th:classappend="${a.active()} ? ' status-ok' : ' status-muted'"
+                                  th:text="${a.active()} ? 'Active' : 'Inactive'">Active</span>
+                        </td>
+                        <td sec:authorize="hasAnyAuthority('ACADEMIC_EDIT', 'ACADEMIC_DELETE')">
+                            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                <button type="button" class="btn" sec:authorize="hasAuthority('ACADEMIC_EDIT')"
+                                        th:attr="data-edit-target='atype-edit-' + ${a.assessmentTypeId()}"
+                                        style="padding:5px 10px; font-size:0.78rem; background:#dbeafe; color:#1e40af;">Edit</button>
+                                <form th:action="@{/academics/assessment-types/{id}/toggle(id=${a.assessmentTypeId()})}" method="post"
+                                      sec:authorize="hasAuthority('ACADEMIC_EDIT')">
+                                    <button type="submit" class="btn" style="padding:5px 10px; font-size:0.78rem; background:#e2e8f0;"
+                                            th:text="${a.active()} ? 'Disable' : 'Enable'">Toggle</button>
+                                </form>
+                                <form th:action="@{/academics/assessment-types/{id}/delete(id=${a.assessmentTypeId()})}" method="post"
+                                      sec:authorize="hasAuthority('ACADEMIC_DELETE')"
+                                      onsubmit="return confirm('Delete this assessment type?');">
+                                    <button type="submit" class="btn" style="padding:5px 10px; font-size:0.78rem; background:#fee2e2; color:#991b1b;">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr th:id="'atype-edit-' + ${a.assessmentTypeId()}" sec:authorize="hasAuthority('ACADEMIC_EDIT')" style="display:none; background:#f8fafc;">
+                        <td colspan="7">
+                            <form th:action="@{/academics/assessment-types/{id}/update(id=${a.assessmentTypeId()})}" method="post"
+                                  style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:6px 0;">
+                                <strong th:text="'Edit ' + ${a.typeCode()}">Edit MIDTERM</strong>
+                                <input name="typeName" th:value="${a.typeName()}" maxlength="80" required
+                                       style="padding:6px 8px; border:1px solid #cbd5e1; border-radius:6px; min-width:170px;">
+                                <input name="defaultWeight" type="number" step="0.01" min="0" max="100"
+                                       th:value="${#numbers.formatDecimal(a.defaultWeight(), 1, 2)}" required
+                                       style="padding:6px 8px; border:1px solid #cbd5e1; border-radius:6px; width:100px;">
+                                <input name="sortOrder" type="number" th:value="${a.sortOrder()}" required
+                                       style="padding:6px 8px; border:1px solid #cbd5e1; border-radius:6px; width:75px;">
+                                <label style="display:flex; align-items:center; gap:6px; font-size:0.82rem; color:#334155;">
+                                    <input name="attendanceSynced" type="checkbox" value="true" th:checked="${a.attendanceSynced()}">
+                                    Attendance-synced
+                                </label>
+                                <button type="submit" class="btn btn-primary" style="padding:6px 12px; font-size:0.8rem;">Save</button>
+                                <button type="button" class="btn" th:attr="data-edit-target='atype-edit-' + ${a.assessmentTypeId()}"
+                                        style="padding:6px 12px; font-size:0.8rem; background:#e2e8f0;">Cancel</button>
+                            </form>
+                        </td>
+                    </tr>
+                </th:block>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <script>
+        document.querySelectorAll('[data-edit-target]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const row = document.getElementById(btn.getAttribute('data-edit-target'));
+                if (!row) return;
+                row.style.display = row.style.display === 'none' ? 'table-row' : 'none';
+            });
+        });
+    </script>
+</main>
+</body>
+</html>

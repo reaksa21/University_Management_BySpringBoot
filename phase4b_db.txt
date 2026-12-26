@@ -1,0 +1,27 @@
+﻿=== EXTRA COLUMNS ===
+grading_scales | 1 | grading_scale_id | bigint | NOT NULL | 8 | 19 | 0 | 
+grading_scales | 2 | letter_grade | varchar | NOT NULL | 5 | 0 | 0 | 
+grading_scales | 3 | min_score | decimal | NOT NULL | 5 | 5 | 2 | 
+grading_scales | 4 | max_score | decimal | NOT NULL | 5 | 5 | 2 | 
+grading_scales | 5 | grade_point | decimal | NOT NULL | 5 | 3 | 2 | 
+grading_scales | 6 | status_label | varchar | NOT NULL | 15 | 0 | 0 | 
+grading_scales | 7 | description | nvarchar | NULL | 200 | 0 | 0 | 
+shifts | 1 | shift_id | bigint | NOT NULL | 8 | 19 | 0 | 
+shifts | 2 | shift_code | varchar | NOT NULL | 30 | 0 | 0 | 
+shifts | 3 | shift_name | nvarchar | NOT NULL | 120 | 0 | 0 | 
+shifts | 4 | start_time | time | NOT NULL | 3 | 8 | 0 | 
+shifts | 5 | end_time | time | NOT NULL | 3 | 8 | 0 | 
+shifts | 6 | is_active | bit | NOT NULL | 1 | 1 | 0 | ((1))
+=== SHIFTS ===
+1 | MORNING | Morning Shift | 07:30:00 | 11:30:00 | True
+2 | AFTERNOON | Afternoon Shift | 13:30:00 | 17:30:00 | True
+3 | EVENING | Evening Shift | 17:30:00 | 20:30:00 | True
+4 | WEEKEND | Weekend Shift | 08:00:00 | 17:00:00 | True
+=== GRADING_SCALES ===
+1 | A | 85.00 | 100.00 | 4.00 | PASS | Excellent
+2 | B+ | 80.00 | 84.99 | 3.50 | PASS | Very Good
+3 | B | 70.00 | 79.99 | 3.00 | PASS | Good
+4 | C+ | 65.00 | 69.99 | 2.50 | PASS | Fairly Good
+5 | C | 50.00 | 64.99 | 2.00 | PASS | Satisfactory
+6 | D | 45.00 | 49.99 | 1.50 | PASS | Conditional Pass
+7 | F | 0.00 | 44.99 | 0.00 | FAIL | Fail

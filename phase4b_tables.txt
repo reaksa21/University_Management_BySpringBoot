@@ -1,0 +1,47 @@
+﻿class_schedules | 1 | schedule_id | bigint | NOT NULL
+class_schedules | 2 | course_assignment_id | bigint | NOT NULL
+class_schedules | 3 | room_id | bigint | NOT NULL
+class_schedules | 4 | day_of_week | tinyint | NOT NULL
+class_schedules | 5 | start_time | time | NOT NULL
+class_schedules | 6 | end_time | time | NOT NULL
+class_sections | 1 | class_section_id | bigint | NOT NULL
+class_sections | 2 | section_code | varchar | NOT NULL
+class_sections | 3 | section_name | nvarchar | NOT NULL
+class_sections | 4 | program_id | bigint | NOT NULL
+class_sections | 5 | academic_year_id | bigint | NOT NULL
+class_sections | 6 | semester_id | bigint | NOT NULL
+class_sections | 7 | year_level | tinyint | NOT NULL
+class_sections | 8 | room_id | bigint | NULL
+class_sections | 9 | shift_id | bigint | NOT NULL
+class_sections | 10 | advisor_teacher_id | bigint | NULL
+class_sections | 11 | max_capacity | int | NOT NULL
+class_sections | 12 | status | varchar | NOT NULL
+class_sections | 13 | created_at | datetime2 | NOT NULL
+class_sections | 14 | updated_at | datetime2 | NULL
+course_assignments | 1 | course_assignment_id | bigint | NOT NULL
+course_assignments | 2 | course_id | bigint | NOT NULL
+course_assignments | 3 | class_section_id | bigint | NOT NULL
+course_assignments | 4 | semester_id | bigint | NOT NULL
+course_assignments | 5 | teacher_id | bigint | NOT NULL
+course_assignments | 6 | status | varchar | NOT NULL
+course_assignments | 7 | created_at | datetime2 | NOT NULL
+course_assignments | 8 | updated_at | datetime2 | NULL
+courses | 1 | course_id | bigint | NOT NULL
+courses | 2 | program_id | bigint | NOT NULL
+courses | 3 | course_code | varchar | NOT NULL
+courses | 4 | course_name | nvarchar | NOT NULL
+courses | 5 | year_level | tinyint | NOT NULL
+courses | 6 | default_semester_no | tinyint | NOT NULL
+courses | 7 | credits | decimal | NOT NULL
+courses | 8 | description | nvarchar | NULL
+courses | 9 | is_active | bit | NOT NULL
+courses | 10 | created_at | datetime2 | NOT NULL
+courses | 11 | updated_at | datetime2 | NULL
+enrollments | 1 | enrollment_id | bigint | NOT NULL
+enrollments | 2 | student_id | bigint | NOT NULL
+enrollments | 3 | class_section_id | bigint | NOT NULL
+enrollments | 4 | semester_id | bigint | NOT NULL
+enrollments | 5 | enrolled_date | date | NOT NULL
+enrollments | 6 | status | varchar | NOT NULL
+enrollments | 7 | created_at | datetime2 | NOT NULL
+enrollments | 8 | updated_at | datetime2 | NULL

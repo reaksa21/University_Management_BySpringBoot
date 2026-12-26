@@ -1,0 +1,2 @@
+﻿Get-Clipboard | Out-File -FilePath .\phase4b_meta.txt -Encoding UTF8; notepad .\phase4b_meta.txt
+
