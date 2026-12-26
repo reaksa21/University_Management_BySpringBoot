@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: shell('Payroll', 'payroll', ~{::main})}">
+<body>
+<main class="content-body">
+    <div th:if="${successMsg}" class="alert alert-info" th:text="${successMsg}"></div>
+    <div th:if="${errorMsg}" class="alert alert-danger" th:text="${errorMsg}"></div>
+
+    <section class="panel" style="margin-bottom:24px;">
+        <div class="panel-header">
+            <h3>Payroll Runs</h3>
+            <span class="muted" th:text="${payrollRuns.size()} + ' total'">0 total</span>
+        </div>
+
+        <form th:action="@{/payroll/runs}" method="post"
+              sec:authorize="hasAuthority('PAYROLL_CREATE')"
+              style="padding:16px 20px; border-bottom:1px solid #e2e8f0; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <input name="payYear" type="number" min="2000" max="2100" placeholder="Year" required style="padding:8px 10px; width:80px;">
+            <input name="payMonth" type="number" min="1" max="12" placeholder="Month" required style="padding:8px 10px; width:75px;">
+            <input name="periodCode" placeholder="Period (e.g. 2026-12)" style="padding:8px 10px; width:140px;">
+            <input name="standardWorkingDays" type="number" step="0.5" value="26" title="Working Days" style="padding:8px 10px; width:85px;">
+            <input name="hoursPerDay" type="number" step="0.5" value="8" title="Hours/Day" style="padding:8px 10px; width:80px;">
+            <input name="otRateMultiplier" type="number" step="0.1" value="1.5" title="OT Multiplier" style="padding:8px 10px; width:85px;">
+            <select name="currencyCode" style="padding:8px 10px;">
+                <option value="USD">USD</option>
+                <option value="KHR">KHR</option>
+            </select>
+            <input name="notes" placeholder="Notes" style="padding:8px 10px; width:160px;">
+            <button type="submit" class="btn btn-primary">Create Run</button>
+        </form>
+
+        <table style="width:100%; border-collapse:collapse;">
+            <thead>
+            <tr style="background:#f8fafc; text-align:left;">
+                <th style="padding:10px 14px;">ID</th>
+                <th style="padding:10px 14px;">Period</th>
+                <th style="padding:10px 14px;">Working Days</th>
+                <th style="padding:10px 14px;">Hours/Day</th>
+                <th style="padding:10px 14px;">OT Mult</th>
+                <th style="padding:10px 14px;">Employees</th>
+                <th style="padding:10px 14px;">Total Net</th>
+                <th style="padding:10px 14px;">Status</th>
+                <th style="padding:10px 14px;">Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="run : ${payrollRuns}" style="border-top:1px solid #e2e8f0;">
+                <td style="padding:10px 14px;" th:text="${run.payrollRunId}"></td>
+                <td style="padding:10px 14px;" th:text="${run.periodCode}"></td>
+                <td style="padding:10px 14px;" th:text="${run.standardWorkingDays}"></td>
+                <td style="padding:10px 14px;" th:text="${run.hoursPerDay}"></td>
+                <td style="padding:10px 14px;" th:text="${run.otRateMultiplier}"></td>
+                <td style="padding:10px 14px;" th:text="${run.totalEmployees}"></td>
+                <td style="padding:10px 14px;" th:text="${run.totalNetSalary + ' ' + run.currencyCode}"></td>
+                <td style="padding:10px 14px;" th:text="${run.status}"></td>
+                <td style="padding:10px 14px;">
+                    <form th:action="@{/payroll/runs/{id}/status(id=${run.payrollRunId})}" method="post"
+                          sec:authorize="hasAuthority('PAYROLL_APPROVE')" style="display:inline-flex; gap:6px;">
+                        <select name="status" style="padding:6px 8px;">
+                            <option value="DRAFT" th:selected="${run.status == 'DRAFT'}">DRAFT</option>
+                            <option value="APPROVED" th:selected="${run.status == 'APPROVED'}">APPROVED</option>
+                            <option value="PAID" th:selected="${run.status == 'PAID'}">PAID</option>
+                        </select>
+                        <button type="submit" class="btn btn-primary" style="padding:6px 10px;">Update</button>
+                    </form>
+                    <form th:action="@{/payroll/runs/{id}/delete(id=${run.payrollRunId})}" method="post"
+                          sec:authorize="hasAuthority('PAYROLL_DELETE')" style="display:inline;">
+                        <button type="submit" class="btn" style="background:#fee2e2; color:#991b1b; padding:6px 10px;">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            <tr th:if="${payrollRuns.isEmpty()}">
+                <td colspan="9" style="padding:18px 14px; text-align:center; color:#64748b;">No payroll runs found.</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="panel" style="margin-bottom:24px;">
+        <div class="panel-header">
+            <h3>Payroll Items</h3>
+            <span class="muted" th:text="${payrollItems.size()} + ' total'">0 total</span>
+        </div>
+
+        <form th:action="@{/payroll/items}" method="post"
+              sec:authorize="hasAuthority('PAYROLL_CREATE')"
+              style="padding:16px 20px; border-bottom:1px solid #e2e8f0; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <select name="payrollRunId" required style="padding:8px 10px;">
+                <option value="">Payroll Run</option>
+                <option th:each="run : ${payrollRuns}" th:value="${run.payrollRunId}" th:text="${run.periodCode}"></option>
+            </select>
+            <select name="employeeId" required style="padding:8px 10px;">
+                <option value="">Employee</option>
+                <option th:each="emp : ${employees}" th:value="${emp.employeeId}"
+                        th:text="${emp.employeeCode + ' - ' + emp.fullName}"></option>
+            </select>
+            <input name="presentDays" type="number" step="0.5" value="26" placeholder="Present" style="padding:8px 10px; width:85px;">
+            <input name="paidLeaveDays" type="number" step="0.5" value="0" placeholder="Paid Leave" style="padding:8px 10px; width:95px;">
+            <input name="unpaidAbsentDays" type="number" step="0.5" value="0" placeholder="Unpaid Abs" style="padding:8px 10px; width:95px;">
+            <input name="otHours" type="number" step="0.5" value="0" placeholder="OT Hrs" style="padding:8px 10px; width:85px;">
+            <input name="otPay" type="number" step="0.01" value="0" placeholder="OT Pay" style="padding:8px 10px; width:90px;">
+            <input name="allowanceBonus" type="number" step="0.01" value="0" placeholder="Bonus" style="padding:8px 10px; width:90px;">
+            <input name="absenceDeduction" type="number" step="0.01" value="0" placeholder="Abs Ded" style="padding:8px 10px; width:90px;">
+            <input name="taxOtherDeduction" type="number" step="0.01" value="0" placeholder="Tax/Ded" style="padding:8px 10px; width:90px;">
+            <input name="adjustmentNote" placeholder="Note" style="padding:8px 10px; width:140px;">
+            <button type="submit" class="btn btn-primary">Add Item</button>
+        </form>
+
+        <table style="width:100%; border-collapse:collapse;">
+            <thead>
+            <tr style="background:#f8fafc; text-align:left;">
+                <th style="padding:10px 14px;">ID</th>
+                <th style="padding:10px 14px;">Run</th>
+                <th style="padding:10px 14px;">Employee</th>
+                <th style="padding:10px 14px;">Base</th>
+                <th style="padding:10px 14px;">OT Pay</th>
+                <th style="padding:10px 14px;">Bonus</th>
+                <th style="padding:10px 14px;">Deductions</th>
+                <th style="padding:10px 14px;">Net Salary</th>
+                <th style="padding:10px 14px;">Status</th>
+                <th style="padding:10px 14px;">Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="item : ${payrollItems}" style="border-top:1px solid #e2e8f0;">
+                <td style="padding:10px 14px;" th:text="${item.payrollItemId}"></td>
+                <td style="padding:10px 14px;" th:text="${'#' + item.payrollRunId}"></td>
+                <td style="padding:10px 14px;">
+                    <span th:each="emp : ${employees}" th:if="${emp.employeeId == item.employeeId}" th:text="${emp.employeeCode}"></span>
+                </td>
+                <td style="padding:10px 14px;" th:text="${item.baseSalarySnapshot}"></td>
+                <td style="padding:10px 14px;" th:text="${item.otPay}"></td>
+                <td style="padding:10px 14px;" th:text="${item.allowanceBonus}"></td>
+                <td style="padding:10px 14px;" th:text="${item.absenceDeduction + ' / ' + item.taxOtherDeduction}"></td>
+                <td style="padding:10px 14px;" th:text="${item.netSalary + ' ' + item.currencyCode}"></td>
+                <td style="padding:10px 14px;" th:text="${item.status}"></td>
+                <td style="padding:10px 14px;">
+                    <form th:action="@{/payroll/items/{id}/delete(id=${item.payrollItemId})}" method="post"
+                          sec:authorize="hasAuthority('PAYROLL_DELETE')" style="display:inline;">
+                        <button type="submit" class="btn" style="background:#fee2e2; color:#991b1b; padding:6px 10px;">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            <tr th:if="${payrollItems.isEmpty()}">
+                <td colspan="10" style="padding:18px 14px; text-align:center; color:#64748b;">No payroll items found.</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+</body>
+</html>
