@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: shell('Scores & Grading', 'scores', ~{::main})}">
+<body>
+<main class="content-body">
+    <div th:if="${successMsg}" class="alert alert-info" th:text="${successMsg}"></div>
+    <div th:if="${errorMsg}" class="alert alert-danger" th:text="${errorMsg}"></div>
+
+    <section class="panel" style="margin-bottom:24px;">
+        <div class="panel-header">
+            <h3>Assessment Configs</h3>
+            <span class="muted" th:text="${assessmentConfigs.size()} + ' total'">0 total</span>
+        </div>
+
+        <form th:action="@{/scores/configs}" method="post"
+              sec:authorize="hasAuthority('SCORE_CREATE')"
+              style="padding:16px 20px; border-bottom:1px solid #e2e8f0; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <select name="courseAssignmentId" required style="padding:8px 10px;">
+                <option value="">Course Assignment</option>
+                <option th:each="ca : ${courseAssignments}" th:value="${ca.courseAssignmentId}"
+                        th:text="${'Assignment #' + ca.courseAssignmentId}"></option>
+            </select>
+            <select name="assessmentTypeId" required style="padding:8px 10px;">
+                <option value="">Assessment Type</option>
+                <option th:each="at : ${assessmentTypes}" th:value="${at.assessmentTypeId}"
+                        th:text="${at.typeCode + ' - ' + at.typeName}"></option>
+            </select>
+            <input name="weightPercent" type="number" step="0.01" min="0" max="100" placeholder="Weight %" required style="padding:8px 10px; width:100px;">
+            <input name="maxRawScore" type="number" step="0.01" min="1" placeholder="Max Raw" required style="padding:8px 10px; width:100px;">
+            <button type="submit" class="btn btn-primary">Add Config</button>
+        </form>
+
+        <table style="width:100%; border-collapse:collapse;">
+            <thead>
+            <tr style="background:#f8fafc; text-align:left;">
+                <th style="padding:10px 14px;">ID</th>
+                <th style="padding:10px 14px;">Assignment</th>
+                <th style="padding:10px 14px;">Type</th>
+                <th style="padding:10px 14px;">Weight %</th>
+                <th style="padding:10px 14px;">Max Raw</th>
+                <th style="padding:10px 14px;">Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="cfg : ${assessmentConfigs}" style="border-top:1px solid #e2e8f0;">
+                <td style="padding:10px 14px;" th:text="${cfg.assessmentConfigId}"></td>
+                <td style="padding:10px 14px;" th:text="${'#' + cfg.courseAssignmentId}"></td>
+                <td style="padding:10px 14px;">
+                    <span th:each="at : ${assessmentTypes}" th:if="${at.assessmentTypeId == cfg.assessmentTypeId}"
+                          th:text="${at.typeCode}"></span>
+                </td>
+                <td style="padding:10px 14px;" th:text="${cfg.weightPercent}"></td>
+                <td style="padding:10px 14px;" th:text="${cfg.maxRawScore}"></td>
+                <td style="padding:10px 14px;">
+                    <form th:action="@{/scores/configs/{id}/delete(id=${cfg.assessmentConfigId})}" method="post"
+                          sec:authorize="hasAuthority('SCORE_DELETE')" style="display:inline;">
+                        <button type="submit" class="btn" style="background:#fee2e2; color:#991b1b; padding:6px 10px;">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            <tr th:if="${assessmentConfigs.isEmpty()}">
+                <td colspan="6" style="padding:18px 14px; text-align:center; color:#64748b;">No assessment configs found.</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="panel" style="margin-bottom:24px;">
+        <div class="panel-header">
+            <h3>Score Entries</h3>
+            <span class="muted" th:text="${scores.size()} + ' total'">0 total</span>
+        </div>
+
+        <form th:action="@{/scores/entries}" method="post"
+              sec:authorize="hasAuthority('SCORE_CREATE')"
+              style="padding:16px 20px; border-bottom:1px solid #e2e8f0; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <select name="enrollmentId" required style="padding:8px 10px;">
+                <option value="">Enrollment</option>
+                <option th:each="e : ${enrollments}" th:value="${e.enrollmentId}"
+                        th:text="${'Enrollment #' + e.enrollmentId}"></option>
+            </select>
+            <select name="assessmentConfigId" required style="padding:8px 10px;">
+                <option value="">Assessment Config</option>
+                <option th:each="cfg : ${assessmentConfigs}" th:value="${cfg.assessmentConfigId}"
+                        th:text="${'Config #' + cfg.assessmentConfigId + ' (W:' + cfg.weightPercent + '%)'}"></option>
+            </select>
+            <input name="rawScore" type="number" step="0.01" min="0" placeholder="Raw Score" required style="padding:8px 10px; width:110px;">
+            <input name="remark" placeholder="Remark" style="padding:8px 10px; width:180px;">
+            <button type="submit" class="btn btn-primary">Save Score</button>
+        </form>
+
+        <table style="width:100%; border-collapse:collapse;">
+            <thead>
+            <tr style="background:#f8fafc; text-align:left;">
+                <th style="padding:10px 14px;">ID</th>
+                <th style="padding:10px 14px;">Enrollment</th>
+                <th style="padding:10px 14px;">Config</th>
+                <th style="padding:10px 14px;">Raw</th>
+                <th style="padding:10px 14px;">Weighted</th>
+                <th style="padding:10px 14px;">Remark</th>
+                <th style="padding:10px 14px;">Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="sc : ${scores}" style="border-top:1px solid #e2e8f0;">
+                <td style="padding:10px 14px;" th:text="${sc.scoreId}"></td>
+                <td style="padding:10px 14px;" th:text="${'#' + sc.enrollmentId}"></td>
+                <td style="padding:10px 14px;" th:text="${'#' + sc.assessmentConfigId}"></td>
+                <td style="padding:10px 14px;" th:text="${sc.rawScore}"></td>
+                <td style="padding:10px 14px;" th:text="${sc.weightedScore}"></td>
+                <td style="padding:10px 14px;" th:text="${sc.remark}"></td>
+                <td style="padding:10px 14px;">
+                    <form th:action="@{/scores/entries/{id}/delete(id=${sc.scoreId})}" method="post"
+                          sec:authorize="hasAuthority('SCORE_DELETE')" style="display:inline;">
+                        <button type="submit" class="btn" style="background:#fee2e2; color:#991b1b; padding:6px 10px;">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            <tr th:if="${scores.isEmpty()}">
+                <td colspan="7" style="padding:18px 14px; text-align:center; color:#64748b;">No scores recorded yet.</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="panel" style="margin-bottom:24px;">
+        <div class="panel-header">
+            <h3>Final Grades</h3>
+            <span class="muted" th:text="${finalGrades.size()} + ' total'">0 total</span>
+        </div>
+
+        <form th:action="@{/scores/final-grades/calculate}" method="post"
+              sec:authorize="hasAuthority('SCORE_APPROVE')"
+              style="padding:16px 20px; border-bottom:1px solid #e2e8f0; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <select name="enrollmentId" required style="padding:8px 10px;">
+                <option value="">Enrollment</option>
+                <option th:each="e : ${enrollments}" th:value="${e.enrollmentId}"
+                        th:text="${'Enrollment #' + e.enrollmentId}"></option>
+            </select>
+            <select name="courseAssignmentId" required style="padding:8px 10px;">
+                <option value="">Course Assignment</option>
+                <option th:each="ca : ${courseAssignments}" th:value="${ca.courseAssignmentId}"
+                        th:text="${'Assignment #' + ca.courseAssignmentId}"></option>
+            </select>
+            <button type="submit" class="btn btn-primary">Calculate Final Grade</button>
+        </form>
+
+        <table style="width:100%; border-collapse:collapse;">
+            <thead>
+            <tr style="background:#f8fafc; text-align:left;">
+                <th style="padding:10px 14px;">ID</th>
+                <th style="padding:10px 14px;">Enrollment</th>
+                <th style="padding:10px 14px;">Assignment</th>
+                <th style="padding:10px 14px;">Total</th>
+                <th style="padding:10px 14px;">Grade</th>
+                <th style="padding:10px 14px;">GPA</th>
+                <th style="padding:10px 14px;">Status</th>
+                <th style="padding:10px 14px;">Published</th>
+                <th style="padding:10px 14px;">Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="fg : ${finalGrades}" style="border-top:1px solid #e2e8f0;">
+                <td style="padding:10px 14px;" th:text="${fg.finalGradeId}"></td>
+                <td style="padding:10px 14px;" th:text="${'#' + fg.enrollmentId}"></td>
+                <td style="padding:10px 14px;" th:text="${'#' + fg.courseAssignmentId}"></td>
+                <td style="padding:10px 14px;" th:text="${fg.totalScore}"></td>
+                <td style="padding:10px 14px;" th:text="${fg.letterGrade}"></td>
+                <td style="padding:10px 14px;" th:text="${fg.gradePoint}"></td>
+                <td style="padding:10px 14px;" th:text="${fg.resultStatus}"></td>
+                <td style="padding:10px 14px;" th:text="${fg.isPublished ? 'YES' : 'NO'}"></td>
+                <td style="padding:10px 14px;">
+                    <form th:action="@{/scores/final-grades/{id}/publish(id=${fg.finalGradeId})}" method="post"
+                          sec:authorize="hasAuthority('SCORE_APPROVE')" style="display:inline;">
+                        <button type="submit" class="btn" style="background:#e2e8f0; color:#0f172a; padding:6px 10px;">Toggle Publish</button>
+                    </form>
+                </td>
+            </tr>
+            <tr th:if="${finalGrades.isEmpty()}">
+                <td colspan="9" style="padding:18px 14px; text-align:center; color:#64748b;">No final grades calculated yet.</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+</body>
+</html>

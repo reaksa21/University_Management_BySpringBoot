@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: shell('Employees and Leave', 'employees', ~{::main})}">
+<body>
+<main class="content-body">
+    <div th:if="${successMsg}" class="alert alert-info" th:text="${successMsg}"></div>
+    <div th:if="${errorMsg}" class="alert alert-danger" th:text="${errorMsg}"></div>
+
+    <section class="panel" style="margin-bottom:24px;">
+        <div class="panel-header">
+            <h3>Employees</h3>
+            <span class="muted" th:text="${employees.size()} + ' total'">0 total</span>
+        </div>
+
+        <form th:action="@{/employees}" method="post"
+              sec:authorize="hasAuthority('EMPLOYEE_CREATE')"
+              style="padding:16px 20px; border-bottom:1px solid #e2e8f0; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <input name="employeeCode" placeholder="Code" required style="padding:8px 10px; width:110px;">
+            <select name="departmentId" required style="padding:8px 10px;">
+                <option value="">Department</option>
+                <option th:each="d : ${departments}" th:value="${d.departmentId}" th:text="${d.departmentCode}"></option>
+            </select>
+            <input name="fullName" placeholder="Full Name" required style="padding:8px 10px; width:170px;">
+            <select name="gender" style="padding:8px 10px;">
+                <option value="">Gender</option>
+                <option th:each="g : ${genders}" th:value="${g}" th:text="${g}"></option>
+            </select>
+            <input name="jobTitle" placeholder="Job Title" required style="padding:8px 10px; width:150px;">
+            <select name="employeeType" required style="padding:8px 10px;">
+                <option th:each="et : ${employeeTypes}" th:value="${et}" th:text="${et}"></option>
+            </select>
+            <input name="hireDate" type="date" th:value="${today}" required style="padding:8px 10px;">
+            <input name="baseSalary" type="number" step="0.01" min="0" value="0" required title="Base Salary" style="padding:8px 10px; width:100px;">
+            <input name="phone" placeholder="Phone" style="padding:8px 10px; width:110px;">
+            <input name="email" placeholder="Email" style="padding:8px 10px; width:150px;">
+            <button type="submit" class="btn btn-primary">Add Employee</button>
+        </form>
+
+        <table style="width:100%; border-collapse:collapse;">
+            <thead>
+            <tr style="background:#f8fafc; text-align:left;">
+                <th style="padding:10px 14px;">Code</th>
+                <th style="padding:10px 14px;">Name</th>
+                <th style="padding:10px 14px;">Department</th>
+                <th style="padding:10px 14px;">Job Title</th>
+                <th style="padding:10px 14px;">Type</th>
+                <th style="padding:10px 14px;">Salary</th>
+                <th style="padding:10px 14px;">Status</th>
+                <th style="padding:10px 14px;">Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="emp : ${employees}" style="border-top:1px solid #e2e8f0;">
+                <td style="padding:10px 14px;" th:text="${emp.employeeCode}"></td>
+                <td style="padding:10px 14px;" th:text="${emp.fullName}"></td>
+                <td style="padding:10px 14px;" th:text="${emp.department.departmentName}"></td>
+                <td style="padding:10px 14px;" th:text="${emp.jobTitle}"></td>
+                <td style="padding:10px 14px;" th:text="${emp.employeeType}"></td>
+                <td style="padding:10px 14px;" th:text="${emp.baseSalary}"></td>
+                <td style="padding:10px 14px;" th:text="${emp.status}"></td>
+                <td style="padding:10px 14px;">
+                    <form th:action="@{/employees/{id}/delete(id=${emp.employeeId})}" method="post"
+                          sec:authorize="hasAuthority('EMPLOYEE_DELETE')" style="display:inline;">
+                        <button type="submit" class="btn" style="background:#fee2e2; color:#991b1b; padding:6px 10px;">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            <tr th:if="${employees.isEmpty()}">
+                <td colspan="8" style="padding:18px 14px; text-align:center; color:#64748b;">No employees found.</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="panel" style="margin-bottom:24px;">
+        <div class="panel-header">
+            <h3>Leave Requests</h3>
+            <span class="muted" th:text="${leaveRequests.size()} + ' total'">0 total</span>
+        </div>
+
+        <form th:action="@{/employees/leave}" method="post"
+              sec:authorize="hasAuthority('EMPLOYEE_CREATE')"
+              style="padding:16px 20px; border-bottom:1px solid #e2e8f0; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <select name="employeeId" required style="padding:8px 10px;">
+                <option value="">Employee</option>
+                <option th:each="emp : ${employees}" th:value="${emp.employeeId}"
+                        th:text="${emp.employeeCode}"></option>
+            </select>
+            <select name="leaveType" required style="padding:8px 10px;">
+                <option value="ANNUAL">ANNUAL</option>
+                <option value="SICK">SICK</option>
+                <option value="MATERNITY">MATERNITY</option>
+                <option value="UNPAID">UNPAID</option>
+                <option value="OTHER">OTHER</option>
+            </select>
+            <input name="startDate" type="date" th:value="${today}" required style="padding:8px 10px;">
+            <input name="endDate" type="date" th:value="${today}" required style="padding:8px 10px;">
+            <input type="hidden" name="isPaidLeave" value="false">
+            <label style="font-size:0.85rem; color:#475569;">
+                <input type="checkbox" name="isPaidLeave" value="true" checked> Paid
+            </label>
+            <input name="reason" placeholder="Reason" style="padding:8px 10px; width:180px;">
+            <button type="submit" class="btn btn-primary">Submit Leave</button>
+        </form>
+
+        <table style="width:100%; border-collapse:collapse;">
+            <thead>
+            <tr style="background:#f8fafc; text-align:left;">
+                <th style="padding:10px 14px;">Employee</th>
+                <th style="padding:10px 14px;">Type</th>
+                <th style="padding:10px 14px;">From</th>
+                <th style="padding:10px 14px;">To</th>
+                <th style="padding:10px 14px;">Days</th>
+                <th style="padding:10px 14px;">Paid</th>
+                <th style="padding:10px 14px;">Status</th>
+                <th style="padding:10px 14px;">Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="lr : ${leaveRequests}" style="border-top:1px solid #e2e8f0;">
+                <td style="padding:10px 14px;">
+                    <span th:each="emp : ${employees}" th:if="${emp.employeeId == lr.employeeId}" th:text="${emp.employeeCode}"></span>
+                </td>
+                <td style="padding:10px 14px;" th:text="${lr.leaveType}"></td>
+                <td style="padding:10px 14px;" th:text="${lr.startDate}"></td>
+                <td style="padding:10px 14px;" th:text="${lr.endDate}"></td>
+                <td style="padding:10px 14px;" th:text="${lr.totalDays}"></td>
+                <td style="padding:10px 14px;" th:text="${lr.isPaidLeave}"></td>
+                <td style="padding:10px 14px;" th:text="${lr.status}"></td>
+                <td style="padding:10px 14px;">
+                    <form th:action="@{/employees/leave/{id}/review(id=${lr.leaveRequestId})}" method="post"
+                          sec:authorize="hasAuthority('EMPLOYEE_EDIT')" style="display:inline-flex; gap:6px;">
+                        <select name="status" style="padding:6px 8px;">
+                            <option value="APPROVED" th:selected="${lr.status == 'APPROVED'}">APPROVED</option>
+                            <option value="REJECTED" th:selected="${lr.status == 'REJECTED'}">REJECTED</option>
+                            <option value="PENDING" th:selected="${lr.status == 'PENDING'}">PENDING</option>
+                        </select>
+                        <button type="submit" class="btn btn-primary" style="padding:6px 10px;">Review</button>
+                    </form>
+                    <form th:action="@{/employees/leave/{id}/delete(id=${lr.leaveRequestId})}" method="post"
+                          sec:authorize="hasAuthority('EMPLOYEE_DELETE')" style="display:inline;">
+                        <button type="submit" class="btn" style="background:#fee2e2; color:#991b1b; padding:6px 10px;">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            <tr th:if="${leaveRequests.isEmpty()}">
+                <td colspan="8" style="padding:18px 14px; text-align:center; color:#64748b;">No leave requests found.</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+</body>
+</html>

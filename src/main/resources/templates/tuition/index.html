@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: shell('Tuition & Billing', 'tuition', ~{::main})}">
+<body>
+<main class="content-body">
+    <div th:if="${successMsg}" class="alert alert-info" th:text="${successMsg}"></div>
+    <div th:if="${errorMsg}" class="alert alert-danger" th:text="${errorMsg}"></div>
+
+    <section class="panel" style="margin-bottom:24px;">
+        <div class="panel-header">
+            <h3>Fee Structures</h3>
+            <span class="muted" th:text="${feeStructures.size()} + ' total'">0 total</span>
+        </div>
+
+        <form th:action="@{/tuition/fee-structures}" method="post"
+              sec:authorize="hasAuthority('TUITION_CREATE')"
+              style="padding:16px 20px; border-bottom:1px solid #e2e8f0; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <input name="feeCode" placeholder="Fee Code" required style="padding:8px 10px; width:120px;">
+            <select name="programId" required style="padding:8px 10px;">
+                <option value="">Program</option>
+                <option th:each="p : ${programs}" th:value="${p.programId}" th:text="${p.programCode}"></option>
+            </select>
+            <select name="semesterId" required style="padding:8px 10px;">
+                <option value="">Semester</option>
+                <option th:each="s : ${semesters}" th:value="${s.semesterId}" th:text="${s.semesterName}"></option>
+            </select>
+            <input name="yearLevel" type="number" min="1" max="6" value="1" required title="Year Level" style="padding:8px 10px; width:70px;">
+            <input name="feeName" placeholder="Fee Name" required style="padding:8px 10px; width:160px;">
+            <input name="tuitionAmount" type="number" step="0.01" min="0" placeholder="Tuition" required style="padding:8px 10px; width:100px;">
+            <input name="registrationFee" type="number" step="0.01" min="0" value="0" placeholder="Reg Fee" style="padding:8px 10px; width:90px;">
+            <input name="labOtherFee" type="number" step="0.01" min="0" value="0" placeholder="Lab/Other" style="padding:8px 10px; width:90px;">
+            <select name="currencyCode" style="padding:8px 10px;">
+                <option value="USD">USD</option>
+                <option value="KHR">KHR</option>
+            </select>
+            <input name="defaultDueDate" type="date" style="padding:8px 10px;">
+            <button type="submit" class="btn btn-primary">Add Fee Structure</button>
+        </form>
+
+        <table style="width:100%; border-collapse:collapse;">
+            <thead>
+            <tr style="background:#f8fafc; text-align:left;">
+                <th style="padding:10px 14px;">Code</th>
+                <th style="padding:10px 14px;">Name</th>
+                <th style="padding:10px 14px;">Program</th>
+                <th style="padding:10px 14px;">Semester</th>
+                <th style="padding:10px 14px;">Year</th>
+                <th style="padding:10px 14px;">Tuition</th>
+                <th style="padding:10px 14px;">Reg / Lab</th>
+                <th style="padding:10px 14px;">Due</th>
+                <th style="padding:10px 14px;">Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="fs : ${feeStructures}" style="border-top:1px solid #e2e8f0;">
+                <td style="padding:10px 14px;" th:text="${fs.feeCode}"></td>
+                <td style="padding:10px 14px;" th:text="${fs.feeName}"></td>
+                <td style="padding:10px 14px;">
+                    <span th:each="p : ${programs}" th:if="${p.programId == fs.programId}" th:text="${p.programCode}"></span>
+                </td>
+                <td style="padding:10px 14px;">
+                    <span th:each="s : ${semesters}" th:if="${s.semesterId == fs.semesterId}" th:text="${s.semesterName}"></span>
+                </td>
+                <td style="padding:10px 14px;" th:text="${fs.yearLevel}"></td>
+                <td style="padding:10px 14px;" th:text="${fs.tuitionAmount + ' ' + fs.currencyCode}"></td>
+                <td style="padding:10px 14px;" th:text="${fs.registrationFee + ' / ' + fs.labOtherFee}"></td>
+                <td style="padding:10px 14px;" th:text="${fs.defaultDueDate}"></td>
+                <td style="padding:10px 14px;">
+                    <form th:action="@{/tuition/fee-structures/{id}/delete(id=${fs.feeStructureId})}" method="post"
+                          sec:authorize="hasAuthority('TUITION_DELETE')" style="display:inline;">
+                        <button type="submit" class="btn" style="background:#fee2e2; color:#991b1b; padding:6px 10px;">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            <tr th:if="${feeStructures.isEmpty()}">
+                <td colspan="9" style="padding:18px 14px; text-align:center; color:#64748b;">No fee structures found.</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="panel" style="margin-bottom:24px;">
+        <div class="panel-header">
+            <h3>Tuition Invoices</h3>
+            <span class="muted" th:text="${invoices.size()} + ' total'">0 total</span>
+        </div>
+
+        <form th:action="@{/tuition/invoices}" method="post"
+              sec:authorize="hasAuthority('TUITION_CREATE')"
+              style="padding:16px 20px; border-bottom:1px solid #e2e8f0; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <select name="studentId" required style="padding:8px 10px;">
+                <option value="">Student</option>
+                <option th:each="st : ${students}" th:value="${st.studentId}" th:text="${st.studentCode}"></option>
+            </select>
+            <select name="semesterId" required style="padding:8px 10px;">
+                <option value="">Semester</option>
+                <option th:each="s : ${semesters}" th:value="${s.semesterId}" th:text="${s.semesterName}"></option>
+            </select>
+            <select name="feeStructureId" style="padding:8px 10px;">
+                <option value="">-- Fee Structure --</option>
+                <option th:each="fs : ${feeStructures}" th:value="${fs.feeStructureId}" th:text="${fs.feeCode}"></option>
+            </select>
+            <input name="baseFeeSnapshot" type="number" step="0.01" min="0" value="0" placeholder="Base Fee" required style="padding:8px 10px; width:95px;">
+            <input name="extraFeeSnapshot" type="number" step="0.01" min="0" value="0" placeholder="Extra Fee" style="padding:8px 10px; width:95px;">
+            <input name="discountAmount" type="number" step="0.01" min="0" value="0" placeholder="Discount" style="padding:8px 10px; width:95px;">
+            <input name="dueDate" type="date" th:value="${today}" required style="padding:8px 10px;">
+            <button type="submit" class="btn btn-primary">Create Invoice</button>
+        </form>
+
+        <table style="width:100%; border-collapse:collapse;">
+            <thead>
+            <tr style="background:#f8fafc; text-align:left;">
+                <th style="padding:10px 14px;">Invoice #</th>
+                <th style="padding:10px 14px;">Student</th>
+                <th style="padding:10px 14px;">Semester</th>
+                <th style="padding:10px 14px;">Base</th>
+                <th style="padding:10px 14px;">Extra</th>
+                <th style="padding:10px 14px;">Discount</th>
+                <th style="padding:10px 14px;">Net Due</th>
+                <th style="padding:10px 14px;">Due Date</th>
+                <th style="padding:10px 14px;">Status</th>
+                <th style="padding:10px 14px;">Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="inv : ${invoices}" style="border-top:1px solid #e2e8f0;">
+                <td style="padding:10px 14px;" th:text="${inv.invoiceNumber}"></td>
+                <td style="padding:10px 14px;">
+                    <span th:each="st : ${students}" th:if="${st.studentId == inv.studentId}" th:text="${st.studentCode}"></span>
+                </td>
+                <td style="padding:10px 14px;">
+                    <span th:each="s : ${semesters}" th:if="${s.semesterId == inv.semesterId}" th:text="${s.semesterName}"></span>
+                </td>
+                <td style="padding:10px 14px;" th:text="${inv.baseFeeSnapshot}"></td>
+                <td style="padding:10px 14px;" th:text="${inv.extraFeeSnapshot}"></td>
+                <td style="padding:10px 14px;" th:text="${inv.discountAmount}"></td>
+                <td style="padding:10px 14px;" th:text="${inv.netDue + ' ' + inv.currencyCode}"></td>
+                <td style="padding:10px 14px;" th:text="${inv.dueDate}"></td>
+                <td style="padding:10px 14px;" th:text="${inv.status}"></td>
+                <td style="padding:10px 14px;">
+                    <form th:action="@{/tuition/invoices/{id}/delete(id=${inv.invoiceId})}" method="post"
+                          sec:authorize="hasAuthority('TUITION_DELETE')" style="display:inline;">
+                        <button type="submit" class="btn" style="background:#fee2e2; color:#991b1b; padding:6px 10px;">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            <tr th:if="${invoices.isEmpty()}">
+                <td colspan="10" style="padding:18px 14px; text-align:center; color:#64748b;">No invoices found.</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="panel" style="margin-bottom:24px;">
+        <div class="panel-header">
+            <h3>Tuition Payments</h3>
+            <span class="muted" th:text="${payments.size()} + ' total'">0 total</span>
+        </div>
+
+        <form th:action="@{/tuition/payments}" method="post"
+              sec:authorize="hasAuthority('TUITION_CREATE')"
+              style="padding:16px 20px; border-bottom:1px solid #e2e8f0; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <select name="invoiceId" required style="padding:8px 10px;">
+                <option value="">Invoice</option>
+                <option th:each="inv : ${invoices}" th:value="${inv.invoiceId}" th:text="${inv.invoiceNumber}"></option>
+            </select>
+            <input name="amount" type="number" step="0.01" min="0.01" placeholder="Amount" required style="padding:8px 10px; width:100px;">
+            <select name="paymentMethod" style="padding:8px 10px;">
+                <option value="CASH">CASH</option>
+                <option value="BANK_TRANSFER">BANK_TRANSFER</option>
+                <option value="ABA">ABA</option>
+                <option value="WING">WING</option>
+                <option value="CARD">CARD</option>
+            </select>
+            <input name="paymentDate" type="date" th:value="${today}" required style="padding:8px 10px;">
+            <input name="transactionRef" placeholder="Txn Ref" style="padding:8px 10px; width:130px;">
+            <input name="notes" placeholder="Notes" style="padding:8px 10px; width:150px;">
+            <button type="submit" class="btn btn-primary">Record Payment</button>
+        </form>
+
+        <table style="width:100%; border-collapse:collapse;">
+            <thead>
+            <tr style="background:#f8fafc; text-align:left;">
+                <th style="padding:10px 14px;">Receipt #</th>
+                <th style="padding:10px 14px;">Invoice</th>
+                <th style="padding:10px 14px;">Type</th>
+                <th style="padding:10px 14px;">Amount</th>
+                <th style="padding:10px 14px;">Method</th>
+                <th style="padding:10px 14px;">Date</th>
+                <th style="padding:10px 14px;">Ref</th>
+                <th style="padding:10px 14px;">Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="pay : ${payments}" style="border-top:1px solid #e2e8f0;">
+                <td style="padding:10px 14px;" th:text="${pay.receiptNumber}"></td>
+                <td style="padding:10px 14px;">
+                    <span th:each="inv : ${invoices}" th:if="${inv.invoiceId == pay.invoiceId}" th:text="${inv.invoiceNumber}"></span>
+                </td>
+                <td style="padding:10px 14px;" th:text="${pay.entryType}"></td>
+                <td style="padding:10px 14px;" th:text="${pay.amount + ' ' + pay.currencyCode}"></td>
+                <td style="padding:10px 14px;" th:text="${pay.paymentMethod}"></td>
+                <td style="padding:10px 14px;" th:text="${pay.paymentDate}"></td>
+                <td style="padding:10px 14px;" th:text="${pay.transactionRef}"></td>
+                <td style="padding:10px 14px;">
+                    <form th:action="@{/tuition/payments/{id}/delete(id=${pay.paymentId})}" method="post"
+                          sec:authorize="hasAuthority('TUITION_DELETE')" style="display:inline;">
+                        <button type="submit" class="btn" style="background:#fee2e2; color:#991b1b; padding:6px 10px;">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            <tr th:if="${payments.isEmpty()}">
+                <td colspan="8" style="padding:18px 14px; text-align:center; color:#64748b;">No payments found.</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+</body>
+</html>
