@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: shell('Academic Years & Semesters', 'academics', ~{::main})}">
+<body>
+<main class="content-body">
+    <nav style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px;">
+        <a th:href="@{/academics}" class="btn" style="background:#e2e8f0; color:#0f172a;">Departments &amp; Programs</a>
+        <a th:href="@{/academics/calendar}" class="btn btn-primary">Years &amp; Semesters</a>
+        <a th:href="@{/academics/rooms}" class="btn" style="background:#e2e8f0; color:#0f172a;">Rooms</a>
+        <a th:href="@{/academics/assessment-types}" class="btn" style="background:#e2e8f0; color:#0f172a;">Assessment Types</a>
+    </nav>
+
+    <div th:if="${successMsg}" class="alert alert-info" th:text="${successMsg}"></div>
+    <div th:if="${errorMsg}" class="alert alert-danger" th:text="${errorMsg}"></div>
+
+    <!-- Academic Years -->
+    <section class="panel" style="margin-bottom:24px;">
+        <div class="panel-header">
+            <h3>Academic Years</h3>
+            <span class="muted" th:text="${academicYears.size()} + ' total'">0 total</span>
+        </div>
+
+        <form th:action="@{/academics/years}" method="post"
+              sec:authorize="hasAuthority('ACADEMIC_CREATE')"
+              style="padding:16px 20px; border-bottom:1px solid #e2e8f0; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <input name="yearCode" placeholder="Code (e.g. 2026-2027)" maxlength="20" required
+                   style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px; width:170px;">
+            <label style="font-size:0.85rem; color:#475569;">Start:
+                <input name="startDate" type="date" required
+                       style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px;">
+            </label>
+            <label style="font-size:0.85rem; color:#475569;">End:
+                <input name="endDate" type="date" required
+                       style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px;">
+            </label>
+            <select name="status" required
+                    style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px;">
+                <option th:each="s : ${termStatuses}"
+                        th:value="${s}"
+                        th:text="${s}"
+                        th:selected="${s.name() == 'ACTIVE'}">ACTIVE</option>
+            </select>
+            <button type="submit" class="btn btn-primary">+ Add Year</button>
+        </form>
+
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Year Code</th>
+                    <th>Start Date</th>
+                    <th>End Date</th>
+                    <th>Current</th>
+                    <th>Status</th>
+                    <th sec:authorize="hasAnyAuthority('ACADEMIC_EDIT', 'ACADEMIC_DELETE')">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${academicYears.empty}">
+                    <td colspan="6" class="muted" style="text-align:center; padding:24px;">
+                        No academic years yet. Add one above first.
+                    </td>
+                </tr>
+                <tr th:each="y : ${academicYears}">
+                    <td><code th:text="${y.yearCode()}">2026-2027</code></td>
+                    <td th:text="${y.startDate()}">2026-10-01</td>
+                    <td th:text="${y.endDate()}">2027-07-31</td>
+                    <td>
+                        <span th:if="${y.current()}" class="status-pill status-ok">Current</span>
+                        <span th:unless="${y.current()}" class="muted">&mdash;</span>
+                    </td>
+                    <td>
+                        <form th:action="@{/academics/years/{id}/status(id=${y.academicYearId()})}" method="post"
+                              sec:authorize="hasAuthority('ACADEMIC_EDIT')" style="display:flex; gap:6px; align-items:center;">
+                            <select name="status" style="padding:4px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.8rem;">
+                                <option th:each="s : ${termStatuses}"
+                                        th:value="${s}"
+                                        th:text="${s}"
+                                        th:selected="${s == y.status()}">ACTIVE</option>
+                            </select>
+                            <button type="submit" class="btn" style="padding:4px 8px; font-size:0.76rem; background:#e2e8f0;">Save</button>
+                        </form>
+                        <span sec:authorize="!hasAuthority('ACADEMIC_EDIT')" class="status-pill" th:text="${y.status()}">ACTIVE</span>
+                    </td>
+                    <td sec:authorize="hasAnyAuthority('ACADEMIC_EDIT', 'ACADEMIC_DELETE')">
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <form th:if="${!y.current()}"
+                                  th:action="@{/academics/years/{id}/set-current(id=${y.academicYearId()})}" method="post"
+                                  sec:authorize="hasAuthority('ACADEMIC_EDIT')">
+                                <button type="submit" class="btn" style="padding:5px 10px; font-size:0.78rem; background:#dbeafe; color:#1e40af;">Set Current</button>
+                            </form>
+                            <form th:action="@{/academics/years/{id}/delete(id=${y.academicYearId()})}" method="post"
+                                  sec:authorize="hasAuthority('ACADEMIC_DELETE')"
+                                  onsubmit="return confirm('Delete this academic year?');">
+                                <button type="submit" class="btn" style="padding:5px 10px; font-size:0.78rem; background:#fee2e2; color:#991b1b;">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Semesters -->
+    <section class="panel">
+        <div class="panel-header">
+            <h3>Semesters</h3>
+            <span class="muted" th:text="${semesters.size()} + ' total'">0 total</span>
+        </div>
+
+        <form th:action="@{/academics/semesters}" method="post"
+              sec:authorize="hasAuthority('ACADEMIC_CREATE')"
+              style="padding:16px 20px; border-bottom:1px solid #e2e8f0; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <select name="academicYearId" required
+                    style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px; min-width:150px;">
+                <option value="">-- Year --</option>
+                <option th:each="y : ${academicYears}"
+                        th:value="${y.academicYearId()}"
+                        th:text="${y.yearCode()} + (${y.current()} ? ' (Current)' : '')">2026-2027</option>
+            </select>
+            <select name="semesterNo" required
+                    style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px;">
+                <option value="1">Sem 1</option>
+                <option value="2">Sem 2</option>
+                <option value="3">Sem 3</option>
+                <option value="4">Sem 4</option>
+            </select>
+            <input name="semesterName" placeholder="Name (e.g. Semester 1)" maxlength="60" required
+                   style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px; flex:1; min-width:180px;">
+            <label style="font-size:0.85rem; color:#475569;">Start:
+                <input name="startDate" type="date" required
+                       style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px;">
+            </label>
+            <label style="font-size:0.85rem; color:#475569;">End:
+                <input name="endDate" type="date" required
+                       style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px;">
+            </label>
+            <select name="status" required
+                    style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px;">
+                <option th:each="s : ${termStatuses}"
+                        th:value="${s}"
+                        th:text="${s}"
+                        th:selected="${s.name() == 'ACTIVE'}">ACTIVE</option>
+            </select>
+            <button type="submit" class="btn btn-primary">+ Add Semester</button>
+        </form>
+
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Year</th>
+                    <th>No.</th>
+                    <th>Semester Name</th>
+                    <th>Start Date</th>
+                    <th>End Date</th>
+                    <th>Current</th>
+                    <th>Status</th>
+                    <th sec:authorize="hasAnyAuthority('ACADEMIC_EDIT', 'ACADEMIC_DELETE')">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${semesters.empty}">
+                    <td colspan="8" class="muted" style="text-align:center; padding:24px;">
+                        No semesters yet. Add an academic year first, then add its semesters.
+                    </td>
+                </tr>
+                <tr th:each="sem : ${semesters}">
+                    <td><code th:text="${sem.yearCode()}">2026-2027</code></td>
+                    <td th:text="${sem.semesterNo()}">1</td>
+                    <td th:text="${sem.semesterName()}">Semester 1</td>
+                    <td th:text="${sem.startDate()}">2026-10-01</td>
+                    <td th:text="${sem.endDate()}">2027-02-28</td>
+                    <td>
+                        <span th:if="${sem.current()}" class="status-pill status-ok">Current</span>
+                        <span th:unless="${sem.current()}" class="muted">&mdash;</span>
+                    </td>
+                    <td>
+                        <form th:action="@{/academics/semesters/{id}/status(id=${sem.semesterId()})}" method="post"
+                              sec:authorize="hasAuthority('ACADEMIC_EDIT')" style="display:flex; gap:6px; align-items:center;">
+                            <select name="status" style="padding:4px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.8rem;">
+                                <option th:each="s : ${termStatuses}"
+                                        th:value="${s}"
+                                        th:text="${s}"
+                                        th:selected="${s == sem.status()}">ACTIVE</option>
+                            </select>
+                            <button type="submit" class="btn" style="padding:4px 8px; font-size:0.76rem; background:#e2e8f0;">Save</button>
+                        </form>
+                        <span sec:authorize="!hasAuthority('ACADEMIC_EDIT')" class="status-pill" th:text="${sem.status()}">ACTIVE</span>
+                    </td>
+                    <td sec:authorize="hasAnyAuthority('ACADEMIC_EDIT', 'ACADEMIC_DELETE')">
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <form th:if="${!sem.current()}"
+                                  th:action="@{/academics/semesters/{id}/set-current(id=${sem.semesterId()})}" method="post"
+                                  sec:authorize="hasAuthority('ACADEMIC_EDIT')">
+                                <button type="submit" class="btn" style="padding:5px 10px; font-size:0.78rem; background:#dbeafe; color:#1e40af;">Set Current</button>
+                            </form>
+                            <form th:action="@{/academics/semesters/{id}/delete(id=${sem.semesterId()})}" method="post"
+                                  sec:authorize="hasAuthority('ACADEMIC_DELETE')"
+                                  onsubmit="return confirm('Delete this semester?');">
+                                <button type="submit" class="btn" style="padding:5px 10px; font-size:0.78rem; background:#fee2e2; color:#991b1b;">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>

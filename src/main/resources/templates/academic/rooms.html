@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: shell('Rooms & Labs', 'academics', ~{::main})}">
+<body>
+<main class="content-body">
+    <nav style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px;">
+        <a th:href="@{/academics}" class="btn" style="background:#e2e8f0; color:#0f172a;">Departments &amp; Programs</a>
+        <a th:href="@{/academics/calendar}" class="btn" style="background:#e2e8f0; color:#0f172a;">Years &amp; Semesters</a>
+        <a th:href="@{/academics/rooms}" class="btn btn-primary">Rooms</a>
+        <a th:href="@{/academics/assessment-types}" class="btn" style="background:#e2e8f0; color:#0f172a;">Assessment Types</a>
+    </nav>
+
+    <div th:if="${successMsg}" class="alert alert-info" th:text="${successMsg}"></div>
+    <div th:if="${errorMsg}" class="alert alert-danger" th:text="${errorMsg}"></div>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h3>Rooms &amp; Labs</h3>
+            <span class="muted" th:text="${rooms.size()} + ' total'">0 total</span>
+        </div>
+
+        <form th:action="@{/academics/rooms}" method="post"
+              sec:authorize="hasAuthority('ACADEMIC_CREATE')"
+              style="padding:16px 20px; border-bottom:1px solid #e2e8f0; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <input name="roomCode" placeholder="Code (e.g. A-201)" maxlength="30" required
+                   style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px; width:140px;">
+            <input name="buildingName" placeholder="Building (optional)" maxlength="100"
+                   style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px; flex:1; min-width:170px;">
+            <input name="floorNo" placeholder="Floor (e.g. 2)" maxlength="20"
+                   style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px; width:110px;">
+            <input name="capacity" type="number" min="1" value="40" required
+                   style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px; width:90px;">
+            <select name="roomType" required
+                    style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px;">
+                <option th:each="t : ${roomTypes}"
+                        th:value="${t}"
+                        th:text="${t}"
+                        th:selected="${t.name() == 'LECTURE'}">LECTURE</option>
+            </select>
+            <button type="submit" class="btn btn-primary">+ Add Room</button>
+        </form>
+
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Building</th>
+                    <th>Floor</th>
+                    <th>Capacity</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th sec:authorize="hasAnyAuthority('ACADEMIC_EDIT', 'ACADEMIC_DELETE')">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${rooms.empty}">
+                    <td colspan="7" class="muted" style="text-align:center; padding:24px;">
+                        No rooms configured yet. Add a room above.
+                    </td>
+                </tr>
+                <th:block th:each="r : ${rooms}">
+                    <tr>
+                        <td><code th:text="${r.roomCode()}">A-201</code></td>
+                        <td th:text="${r.buildingName() ?: '&mdash;'}">Main Building</td>
+                        <td th:text="${r.floorNo() ?: '&mdash;'}">2</td>
+                        <td th:text="${r.capacity()}">40</td>
+                        <td th:text="${r.roomType()}">LECTURE</td>
+                        <td>
+                            <span class="status-pill"
+                                  th:classappend="${r.active()} ? ' status-ok' : ' status-muted'"
+                                  th:text="${r.active()} ? 'Active' : 'Inactive'">Active</span>
+                        </td>
+                        <td sec:authorize="hasAnyAuthority('ACADEMIC_EDIT', 'ACADEMIC_DELETE')">
+                            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                <button type="button" class="btn" sec:authorize="hasAuthority('ACADEMIC_EDIT')"
+                                        th:attr="data-edit-target='room-edit-' + ${r.roomId()}"
+                                        style="padding:5px 10px; font-size:0.78rem; background:#dbeafe; color:#1e40af;">Edit</button>
+                                <form th:action="@{/academics/rooms/{id}/toggle(id=${r.roomId()})}" method="post"
+                                      sec:authorize="hasAuthority('ACADEMIC_EDIT')">
+                                    <button type="submit" class="btn" style="padding:5px 10px; font-size:0.78rem; background:#e2e8f0;"
+                                            th:text="${r.active()} ? 'Disable' : 'Enable'">Toggle</button>
+                                </form>
+                                <form th:action="@{/academics/rooms/{id}/delete(id=${r.roomId()})}" method="post"
+                                      sec:authorize="hasAuthority('ACADEMIC_DELETE')"
+                                      onsubmit="return confirm('Delete this room?');">
+                                    <button type="submit" class="btn" style="padding:5px 10px; font-size:0.78rem; background:#fee2e2; color:#991b1b;">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr th:id="'room-edit-' + ${r.roomId()}" sec:authorize="hasAuthority('ACADEMIC_EDIT')" style="display:none; background:#f8fafc;">
+                        <td colspan="7">
+                            <form th:action="@{/academics/rooms/{id}/update(id=${r.roomId()})}" method="post"
+                                  style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:6px 0;">
+                                <strong th:text="'Edit ' + ${r.roomCode()}">Edit A-201</strong>
+                                <input name="buildingName" th:value="${r.buildingName()}" placeholder="Building" maxlength="100"
+                                       style="padding:6px 8px; border:1px solid #cbd5e1; border-radius:6px; min-width:160px;">
+                                <input name="floorNo" th:value="${r.floorNo()}" placeholder="Floor" maxlength="20"
+                                       style="padding:6px 8px; border:1px solid #cbd5e1; border-radius:6px; width:90px;">
+                                <input name="capacity" type="number" min="1" th:value="${r.capacity()}" required
+                                       style="padding:6px 8px; border:1px solid #cbd5e1; border-radius:6px; width:85px;">
+                                <select name="roomType" required style="padding:6px 8px; border:1px solid #cbd5e1; border-radius:6px;">
+                                    <option th:each="t : ${roomTypes}"
+                                            th:value="${t}"
+                                            th:text="${t}"
+                                            th:selected="${t == r.roomType()}">LECTURE</option>
+                                </select>
+                                <button type="submit" class="btn btn-primary" style="padding:6px 12px; font-size:0.8rem;">Save</button>
+                                <button type="button" class="btn" th:attr="data-edit-target='room-edit-' + ${r.roomId()}"
+                                        style="padding:6px 12px; font-size:0.8rem; background:#e2e8f0;">Cancel</button>
+                            </form>
+                        </td>
+                    </tr>
+                </th:block>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <script>
+        document.querySelectorAll('[data-edit-target]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const row = document.getElementById(btn.getAttribute('data-edit-target'));
+                if (!row) return;
+                row.style.display = row.style.display === 'none' ? 'table-row' : 'none';
+            });
+        });
+    </script>
+</main>
+</body>
+</html>

@@ -4,6 +4,13 @@
       th:replace="~{fragments/layout :: shell('Academic Setup', 'academics', ~{::main})}">
 <body>
 <main class="content-body">
+    <nav style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px;">
+        <a th:href="@{/academics}" class="btn btn-primary">Departments &amp; Programs</a>
+        <a th:href="@{/academics/calendar}" class="btn" style="background:#e2e8f0; color:#0f172a;">Years &amp; Semesters</a>
+        <a th:href="@{/academics/rooms}" class="btn" style="background:#e2e8f0; color:#0f172a;">Rooms</a>
+        <a th:href="@{/academics/assessment-types}" class="btn" style="background:#e2e8f0; color:#0f172a;">Assessment Types</a>
+    </nav>
+
     <div th:if="${successMsg}" class="alert alert-info" th:text="${successMsg}"></div>
     <div th:if="${errorMsg}" class="alert alert-danger" th:text="${errorMsg}"></div>
 

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: shell('Course Assignments', 'academics', ~{::main})}">
+<body>
+<main class="content-body">
+    <nav style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px;">
+        <a th:href="@{/academics}" class="btn" style="background:#e2e8f0; color:#0f172a;">Departments &amp; Programs</a>
+        <a th:href="@{/academics/calendar}" class="btn" style="background:#e2e8f0; color:#0f172a;">Years &amp; Semesters</a>
+        <a th:href="@{/academics/rooms}" class="btn" style="background:#e2e8f0; color:#0f172a;">Rooms</a>
+        <a th:href="@{/academics/assessment-types}" class="btn" style="background:#e2e8f0; color:#0f172a;">Assessment Types</a>
+        <a th:href="@{/academics/courses}" class="btn" style="background:#e2e8f0; color:#0f172a;">Courses</a>
+        <a th:href="@{/academics/class-sections}" class="btn" style="background:#e2e8f0; color:#0f172a;">Class Sections</a>
+        <a th:href="@{/academics/course-assignments}" class="btn btn-primary">Assignments</a>
+        <a th:href="@{/academics/enrollments}" class="btn" style="background:#e2e8f0; color:#0f172a;">Enrollments</a>
+        <a th:href="@{/academics/schedules}" class="btn" style="background:#e2e8f0; color:#0f172a;">Schedules</a>
+    </nav>
+
+    <div th:if="${successMsg}" class="alert alert-info" th:text="${successMsg}"></div>
+    <div th:if="${errorMsg}" class="alert alert-danger" th:text="${errorMsg}"></div>
+
+    <section class="panel" style="margin-bottom:24px;">
+        <div class="panel-header">
+            <h3>Course Assignments</h3>
+            <span class="muted" th:text="${courseAssignments.size()} + ' total'">0 total</span>
+        </div>
+
+        <form th:action="@{/academics/course-assignments}" method="get"
+              style="padding:16px 20px; border-bottom:1px solid #e2e8f0; display:flex; gap:10px; align-items:center;">
+            <select name="semesterId" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px;">
+                <option value="">All Semesters</option>
+                <option th:each="s : ${semesters}" th:value="${s.semesterId}"
+                        th:selected="${selectedSemesterId != null and selectedSemesterId == s.semesterId}"
+                        th:text="${s.semesterName}"></option>
+            </select>
+            <button type="submit" class="btn" style="background:#e2e8f0; color:#0f172a;">Filter</button>
+        </form>
+
+        <form th:action="@{/academics/course-assignments}" method="post"
+              sec:authorize="hasAuthority('ACADEMIC_CREATE')"
+              style="padding:16px 20px; border-bottom:1px solid #e2e8f0; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <select name="courseId" required style="padding:8px 10px;">
+                <option value="">Course</option>
+                <option th:each="c : ${courses}" th:value="${c.courseId}"
+                        th:text="${c.courseCode + ' - ' + c.courseName}"></option>
+            </select>
+            <select name="classSectionId" required style="padding:8px 10px;">
+                <option value="">Class Section</option>
+                <option th:each="cs : ${classSections}" th:value="${cs.classSectionId}"
+                        th:text="${cs.sectionCode}"></option>
+            </select>
+            <select name="semesterId" required style="padding:8px 10px;">
+                <option value="">Semester</option>
+                <option th:each="s : ${semesters}" th:value="${s.semesterId}" th:text="${s.semesterName}"></option>
+            </select>
+            <select name="teacherId" required style="padding:8px 10px;">
+                <option value="">Teacher</option>
+                <option th:each="t : ${teachers}" th:value="${t.teacherId}" th:text="${t.teacherCode}"></option>
+            </select>
+            <select name="status" style="padding:8px 10px;">
+                <option value="ACTIVE">ACTIVE</option>
+                <option value="INACTIVE">INACTIVE</option>
+            </select>
+            <button type="submit" class="btn btn-primary">Assign</button>
+        </form>
+
+        <table style="width:100%; border-collapse:collapse;">
+            <thead>
+            <tr style="background:#f8fafc; text-align:left;">
+                <th style="padding:10px 14px;">Course</th>
+                <th style="padding:10px 14px;">Section</th>
+                <th style="padding:10px 14px;">Semester</th>
+                <th style="padding:10px 14px;">Teacher</th>
+                <th style="padding:10px 14px;">Status</th>
+                <th style="padding:10px 14px;">Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="ca : ${courseAssignments}" style="border-top:1px solid #e2e8f0;">
+                <td style="padding:10px 14px;">
+                    <span th:each="c : ${courses}" th:if="${c.courseId == ca.courseId}" th:text="${c.courseCode + ' - ' + c.courseName}"></span>
+                </td>
+                <td style="padding:10px 14px;">
+                    <span th:each="cs : ${classSections}" th:if="${cs.classSectionId == ca.classSectionId}" th:text="${cs.sectionCode}"></span>
+                </td>
+                <td style="padding:10px 14px;">
+                    <span th:each="s : ${semesters}" th:if="${s.semesterId == ca.semesterId}" th:text="${s.semesterName}"></span>
+                </td>
+                <td style="padding:10px 14px;">
+                    <span th:each="t : ${teachers}" th:if="${t.teacherId == ca.teacherId}" th:text="${t.teacherCode}"></span>
+                </td>
+                <td style="padding:10px 14px;" th:text="${ca.status}"></td>
+                <td style="padding:10px 14px;">
+                    <details style="margin-bottom:6px;">
+                        <summary style="cursor:pointer; color:#2563eb;">Edit</summary>
+                        <form th:action="@{/academics/course-assignments/{id}/update(id=${ca.courseAssignmentId})}" method="post"
+                              sec:authorize="hasAuthority('ACADEMIC_EDIT')"
+                              style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;">
+                            <select name="courseId" required style="padding:6px 8px;">
+                                <option th:each="c : ${courses}" th:value="${c.courseId}" th:selected="${c.courseId == ca.courseId}" th:text="${c.courseCode}"></option>
+                            </select>
+                            <select name="classSectionId" required style="padding:6px 8px;">
+                                <option th:each="cs : ${classSections}" th:value="${cs.classSectionId}" th:selected="${cs.classSectionId == ca.classSectionId}" th:text="${cs.sectionCode}"></option>
+                            </select>
+                            <select name="semesterId" required style="padding:6px 8px;">
+                                <option th:each="s : ${semesters}" th:value="${s.semesterId}" th:selected="${s.semesterId == ca.semesterId}" th:text="${s.semesterName}"></option>
+                            </select>
+                            <select name="teacherId" required style="padding:6px 8px;">
+                                <option th:each="t : ${teachers}" th:value="${t.teacherId}" th:selected="${t.teacherId == ca.teacherId}" th:text="${t.teacherCode}"></option>
+                            </select>
+                            <select name="status" style="padding:6px 8px;">
+                                <option value="ACTIVE" th:selected="${ca.status == 'ACTIVE'}">ACTIVE</option>
+                                <option value="INACTIVE" th:selected="${ca.status == 'INACTIVE'}">INACTIVE</option>
+                            </select>
+                            <button type="submit" class="btn btn-primary" style="padding:6px 10px;">Save</button>
+                        </form>
+                    </details>
+                    <form th:action="@{/academics/course-assignments/{id}/delete(id=${ca.courseAssignmentId})}" method="post"
+                          sec:authorize="hasAuthority('ACADEMIC_DELETE')" style="display:inline;">
+                        <button type="submit" class="btn" style="background:#fee2e2; color:#991b1b; padding:6px 10px;">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            <tr th:if="${courseAssignments.isEmpty()}">
+                <td colspan="6" style="padding:18px 14px; text-align:center; color:#64748b;">No course assignments found.</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+</body>
+</html>
