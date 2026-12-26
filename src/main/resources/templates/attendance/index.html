@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{fragments/layout :: shell('Attendance', 'attendance', ~{::main})}">
+<body>
+<main class="content-body">
+    <div th:if="${successMsg}" class="alert alert-info" th:text="${successMsg}"></div>
+    <div th:if="${errorMsg}" class="alert alert-danger" th:text="${errorMsg}"></div>
+
+    <section class="panel" style="margin-bottom:24px;">
+        <div class="panel-header">
+            <h3>Student Attendance</h3>
+            <span class="muted" th:text="${attendances.size()} + ' total'">0 total</span>
+        </div>
+
+        <form th:action="@{/attendance}" method="get"
+              style="padding:16px 20px; border-bottom:1px solid #e2e8f0; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <select name="courseAssignmentId" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px;">
+                <option value="">All Course Assignments</option>
+                <option th:each="ca : ${courseAssignments}" th:value="${ca.courseAssignmentId}"
+                        th:selected="${selectedCourseAssignmentId != null and selectedCourseAssignmentId == ca.courseAssignmentId}"
+                        th:text="${'Assignment #' + ca.courseAssignmentId}"></option>
+            </select>
+            <label style="font-size:0.85rem; color:#475569;">Date:
+                <input name="sessionDate" type="date" th:value="${selectedSessionDate}"
+                       style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px;">
+            </label>
+            <button type="submit" class="btn" style="background:#e2e8f0; color:#0f172a;">Filter</button>
+        </form>
+
+        <form th:action="@{/attendance}" method="post"
+              sec:authorize="hasAuthority('ATTENDANCE_CREATE')"
+              style="padding:16px 20px; border-bottom:1px solid #e2e8f0; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <select name="enrollmentId" required style="padding:8px 10px;">
+                <option value="">Enrollment</option>
+                <option th:each="e : ${enrollments}" th:value="${e.enrollmentId}"
+                        th:text="${'Enrollment #' + e.enrollmentId}"></option>
+            </select>
+            <select name="courseAssignmentId" required style="padding:8px 10px;">
+                <option value="">Course Assignment</option>
+                <option th:each="ca : ${courseAssignments}" th:value="${ca.courseAssignmentId}"
+                        th:text="${'Assignment #' + ca.courseAssignmentId}"></option>
+            </select>
+            <input name="sessionDate" type="date" th:value="${today}" required style="padding:8px 10px;">
+            <select name="sessionSlot" style="padding:8px 10px;">
+                <option value="REGULAR">REGULAR</option>
+                <option value="MAKEUP">MAKEUP</option>
+                <option value="EXTRA">EXTRA</option>
+            </select>
+            <select name="status" required style="padding:8px 10px;">
+                <option value="PRESENT">PRESENT</option>
+                <option value="ABSENT">ABSENT</option>
+                <option value="LATE">LATE</option>
+                <option value="EXCUSED">EXCUSED</option>
+            </select>
+            <input name="remark" placeholder="Remark" style="padding:8px 10px; width:170px;">
+            <button type="submit" class="btn btn-primary">Record</button>
+        </form>
+
+        <table style="width:100%; border-collapse:collapse;">
+            <thead>
+            <tr style="background:#f8fafc; text-align:left;">
+                <th style="padding:10px 14px;">Enrollment</th>
+                <th style="padding:10px 14px;">Assignment</th>
+                <th style="padding:10px 14px;">Date</th>
+                <th style="padding:10px 14px;">Slot</th>
+                <th style="padding:10px 14px;">Status</th>
+                <th style="padding:10px 14px;">Remark</th>
+                <th style="padding:10px 14px;">Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="a : ${attendances}" style="border-top:1px solid #e2e8f0;">
+                <td style="padding:10px 14px;" th:text="${'#' + a.enrollmentId}"></td>
+                <td style="padding:10px 14px;" th:text="${'#' + a.courseAssignmentId}"></td>
+                <td style="padding:10px 14px;" th:text="${a.sessionDate}"></td>
+                <td style="padding:10px 14px;" th:text="${a.sessionSlot}"></td>
+                <td style="padding:10px 14px;" th:text="${a.status}"></td>
+                <td style="padding:10px 14px;" th:text="${a.remark}"></td>
+                <td style="padding:10px 14px;">
+                    <details style="margin-bottom:6px;">
+                        <summary style="cursor:pointer; color:#2563eb;">Edit</summary>
+                        <form th:action="@{/attendance/{id}/update(id=${a.studentAttendanceId})}" method="post"
+                              sec:authorize="hasAuthority('ATTENDANCE_EDIT')"
+                              style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;">
+                            <select name="enrollmentId" required style="padding:6px 8px;">
+                                <option th:each="e : ${enrollments}" th:value="${e.enrollmentId}"
+                                        th:selected="${e.enrollmentId == a.enrollmentId}"
+                                        th:text="${'#' + e.enrollmentId}"></option>
+                            </select>
+                            <select name="courseAssignmentId" required style="padding:6px 8px;">
+                                <option th:each="ca : ${courseAssignments}" th:value="${ca.courseAssignmentId}"
+                                        th:selected="${ca.courseAssignmentId == a.courseAssignmentId}"
+                                        th:text="${'#' + ca.courseAssignmentId}"></option>
+                            </select>
+                            <input name="sessionDate" type="date" th:value="${a.sessionDate}" required style="padding:6px 8px;">
+                            <input name="sessionSlot" th:value="${a.sessionSlot}" required style="padding:6px 8px; width:90px;">
+                            <select name="status" style="padding:6px 8px;">
+                                <option value="PRESENT" th:selected="${a.status == 'PRESENT'}">PRESENT</option>
+                                <option value="ABSENT" th:selected="${a.status == 'ABSENT'}">ABSENT</option>
+                                <option value="LATE" th:selected="${a.status == 'LATE'}">LATE</option>
+                                <option value="EXCUSED" th:selected="${a.status == 'EXCUSED'}">EXCUSED</option>
+                            </select>
+                            <input name="remark" th:value="${a.remark}" style="padding:6px 8px; width:150px;">
+                            <button type="submit" class="btn btn-primary" style="padding:6px 10px;">Save</button>
+                        </form>
+                    </details>
+                    <form th:action="@{/attendance/{id}/delete(id=${a.studentAttendanceId})}" method="post"
+                          sec:authorize="hasAuthority('ATTENDANCE_DELETE')" style="display:inline;">
+                        <button type="submit" class="btn" style="background:#fee2e2; color:#991b1b; padding:6px 10px;">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            <tr th:if="${attendances.isEmpty()}">
+                <td colspan="7" style="padding:18px 14px; text-align:center; color:#64748b;">No attendance records found.</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+</body>
+</html>
