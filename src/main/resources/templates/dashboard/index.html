@@ -88,6 +88,13 @@
             </table>
         </div>
     </section>
+    <section class="panel" sec:authorize="hasAuthority('REPORT_VIEW')" style="margin-top:24px;">
+        <div class="panel-header">
+            <h3>Reports and Exports</h3>
+            <a th:href="@{/reports}" class="btn btn-primary">Open Reports</a>
+        </div>
+        <p class="muted" style="padding:16px 20px;">Print or export student rosters, attendance sheets, grade sheets, tuition invoices, payments, employee lists, and payroll summaries.</p>
+    </section>
 </main>
 </body>
 </html>
